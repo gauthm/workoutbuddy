@@ -46,32 +46,49 @@ function bind(slots, args) {
   return bindings
 }
 
-export function createSqliteAdapter(storage) {
+export function createSqliteAdapter(storage, onQuery = () => {}) {
   const { sql } = storage
+  function read(query, bindings, consume) {
+    const cursor = sql.exec(query, ...bindings)
+    const result = consume(cursor)
+    onQuery(cursor.rowsRead, cursor.rowsWritten)
+    return result
+  }
+
   return {
     // This prototype's prepared statements take one application query at a time.
     // Call storage.sql.exec() directly for schema and seed scripts.
     prepare(query) {
       const slots = parameterSlots(query)
-      const execute = args => sql.exec(query, ...bind(slots, args))
+      const execute = (args, consume) => read(query, bind(slots, args), consume)
       return {
         get(...args) {
-          return execute(args).next().value
+          return execute(args, cursor => cursor.next().value)
         },
         all(...args) {
-          return execute(args).toArray()
+          return execute(args, cursor => cursor.toArray())
         },
         run(...args) {
           const before = sql.exec('SELECT total_changes() AS count').one().count
-          for (const _row of execute(args)) {
-            // Step through any RETURNING rows before reading connection metadata.
-          }
+          execute(args, cursor => {
+            for (const _row of cursor) {
+              // Step through any RETURNING rows before reading connection metadata.
+            }
+          })
           const { lastInsertRowid, changes, total } = sql.exec(
             'SELECT last_insert_rowid() AS lastInsertRowid, changes() AS changes, total_changes() AS total'
           ).one()
           return { lastInsertRowid, changes: total === before ? 0 : changes }
         },
       }
+    },
+
+    exec(query) {
+      read(query, [], cursor => {
+        for (const _row of cursor) {
+          // Consume the cursor before recording query metrics.
+        }
+      })
     },
 
     transaction(callback) {

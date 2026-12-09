@@ -39,8 +39,30 @@ HTTP errors. Static Assets served the existing Vue runtime. Captured tail
 samples show 0–1 ms on the forwarding Worker, 1–4 ms in the object for set
 writes and 23–24 ms in the object for the first successful start. First
 settings reads including initialization used 29 ms and 56 ms in the object.
-Capture a larger sample, including completion and row counts. Program
-generation and data restore still need representative hosted tests.
+The [data check](../deploy/cloudflare-prototype/README.md) passed on the same
+hosted topology with a 967,706-byte export containing 322 sessions and 2,862
+set records. The test previewed, generated and activated a six-day program,
+then verified that a duplicate primary key during restore rolled back all data
+changes. A valid restore returned every exported field to the original state.
+The legacy catalogue merge uses ordinary scratch tables in the object because
+its SQLite authorizer rejects temporary tables. Creation and removal happen
+inside the import transaction.
+
+| Hosted operation | Forwarding Worker CPU | Durable Object CPU | SQL rows read | SQL rows written |
+| --- | ---: | ---: | ---: | ---: |
+| Six-day program preview | 0 ms | 24 ms | 891 | 0 |
+| Program generation | 0 ms | 24 ms | 1,474 | 147 |
+| Program activation | 0 ms | 3 ms | 120 | 52 |
+| Full export | 0–1 ms | 16–31 ms | 4,350 | 0 |
+| Successful restore | 0 ms | 119 ms | 61,130 | 16,437 |
+| Rejected restore | 0 ms | 143 ms | 60,226 | 16,123 attempted |
+
+These are prototype measurements for the tested fixture, including writes that
+were rolled back in the failure case. The gateway had ample CPU headroom in
+the sample. A restore is a material part of the daily SQLite write quota, so
+measure with larger histories before assuming frequent restores will fit.
+Continue with remaining API parity, browser authentication, timezone checks and
+hosted point-in-time recovery. Capture completion metrics on the same setup.
 
 1. **Prove the HTTP and SQL path.** Route `/api/v1` through the Worker to the
    single Durable Object and try the documented Node HTTP bridge with Express in

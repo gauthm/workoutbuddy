@@ -120,7 +120,7 @@ testing. Code paths below are relative to the repository root.
 | --- | --- |
 | `docs/RELIABILITY_AUDIT.md` | Latest audit: fixes, coverage and limitations |
 | `deploy/docker/`, `docs/DEPLOYMENT_DOCKER.md`, `.dockerignore` | Node 24 image, local/production Compose, SQLite volume, health, backup/restore and isolated test |
-| `deploy/cloudflare-prototype/` | Disposable Worker's SQLite adapter, synthetic fixture generator and hosted session checks |
+| `deploy/cloudflare-prototype/` | Disposable Worker's SQLite adapter, synthetic fixture generator and hosted session, program and data checks |
 | `docs/DEPLOYMENT_LINUX.md`, `deploy/linux/redhat-based/`, `deploy/linux/debian-based/` | Unified Linux guide: shared configuration, Red Hat DNF 4/5 and Debian/Ubuntu APT with needrestart |
 | `deploy/linux/test-deployment.py`, `deploy/linux/*/check-platform.py` | Requirement checks, private configuration rendering and shared-file parity |
 | `deploy/linux/*/workoutbuddy-maintenance`, `workoutbuddy-maintenance.*` | Backup before DNF/APT updates, conditional restart between 04:00 and 06:00 Paris time |
