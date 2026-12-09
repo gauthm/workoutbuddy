@@ -64,6 +64,23 @@ measure with larger histories before assuming frequent restores will fit.
 Continue with remaining API parity, browser authentication, timezone checks and
 hosted point-in-time recovery. Capture completion metrics on the same setup.
 
+The Node server and prototype now share all API route registrations. Local
+Wrangler validation checked the full catalog, its photo URL mappings, equipment,
+statistics, bodyweight, profile and templates. The prototype explicitly uses
+`Europe/Paris`, and the local checks covered midnight following both clock
+changes. Node defaults to the host timezone. Stored timestamps remain UTC.
+The [platform checks](../deploy/cloudflare-prototype/README.md) include a
+hosted point-in-time recovery rehearsal using only synthetic state.
+
+Cloudflare reported that the account reached the 100,000 daily SQLite write
+limit during repeated prototype seeding and restore runs on December 9.
+After the UTC reset, use the small fixture for the remaining hosted API and
+recovery checks. The hosted static check already verified all 1,746 catalog
+JPEG paths and decoded six sample images in Chromium, without initializing
+the Durable Object. The full catalog and exercise-detail UI also passed
+against local Wrangler. Repeat that UI check on the hosted Worker after
+the quota reset.
+
 1. **Prove the HTTP and SQL path.** Route `/api/v1` through the Worker to the
    single Durable Object and try the documented Node HTTP bridge with Express in
    the object. Inject its storage into the affected route handlers instead of

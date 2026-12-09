@@ -60,12 +60,28 @@ test('historical deletion invalidates the affected weekly review',async()=>{
  assert.equal(db.prepare('SELECT COUNT(*) n FROM program_weekly_review WHERE program_id=?').get(program.id).n,0)
 })
 
-test('review changes week at local midnight, even when the UTC date is still Sunday',async()=>{
- const run=await train(10)
- db.prepare("UPDATE session SET completed_at='2026-10-15 12:00:00' WHERE id=?").run(run.session.id)
- const review=reviewProgramWeek(db,program.id,new Date('2026-10-18T22:30:00Z'))
- assert.ok(review)
- assert.equal(review.week_start,'2026-10-12')
+test('weekly review and invalidation use configured Paris dates on a UTC host',async()=>{
+ const previousAppZone=process.env.WORKOUTBUDDY_TIME_ZONE
+ process.env.TZ='UTC'
+ process.env.WORKOUTBUDDY_TIME_ZONE='Europe/Paris'
+ try {
+  const previousWeek=await train(10),nextWeek=await train(20)
+  const update=db.prepare('UPDATE session SET completed_at=? WHERE id=?')
+  update.run('2026-10-18 21:59:59',previousWeek.session.id)
+  update.run('2026-10-18 22:00:00',nextWeek.session.id)
+  const now=new Date('2026-10-18T22:30:00Z')
+  const review=reviewProgramWeek(db,program.id,now)
+  assert.equal(review.week_start,'2026-10-12')
+  assert.equal(review.evidence.completed_sessions,1)
+  await call('delete',`/sessions/${nextWeek.session.id}`,undefined,204)
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM program_weekly_review WHERE program_id=? AND week_start=?').get(program.id,review.week_start).n,1)
+  await call('delete',`/sessions/${previousWeek.session.id}`,undefined,204)
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM program_weekly_review WHERE program_id=? AND week_start=?').get(program.id,review.week_start).n,0)
+ } finally {
+  process.env.TZ='Europe/Paris'
+  if(previousAppZone===undefined)delete process.env.WORKOUTBUDDY_TIME_ZONE
+  else process.env.WORKOUTBUDDY_TIME_ZONE=previousAppZone
+ }
 })
 
 test('impossible dates or wrongly typed workout fields are rejected without writes',async()=>{

@@ -2,8 +2,8 @@
 
 The Worker serves the existing browser files through Static Assets and forwards
 authenticated API requests to one SQLite-backed Durable Object. The object
-mounts the shared Express setup and WorkoutBuddy session, set, program and data
-routers. The prototype uses generated training data only. The VPS remains the
+mounts the same Express API route map as Node. The prototype uses generated
+training data only. The VPS remains the
 live app. The prototype runs imports transactionally, with filesystem backup
 hooks replaced by disposable stubs. Point-in-time recovery is tracked separately
 in the [cutover plan](../../docs/TASKS.md).
@@ -36,6 +36,8 @@ complete the six planned sessions, so use a fresh Worker for another cold run.
 ```sh
 node check-session.js "$WB_PROBE_ORIGIN" .generated/secrets.json .generated/fixture.json
 node check-data.js "$WB_PROBE_ORIGIN" .generated/secrets.json .generated/fixture.json
+node check-platform.js "$WB_PROBE_ORIGIN" .generated/secrets.json --pitr
+node check-assets.js "$WB_PROBE_ORIGIN" --secrets .generated/secrets.json
 ```
 
 Run the session check first to record progression. The data check previews and
@@ -44,6 +46,19 @@ begun, checks the rollback through a new export, then restores the original
 snapshot and compares the exported state. Prototype response headers report
 the application SQL rows read and written for each JSON response. A rejected
 transaction may report attempted writes that were rolled back.
+
+The platform check also reads the catalogue, inventory, stats, bodyweight,
+profile and templates via the shared routes. It checks Paris date boundaries
+across both daylight-saving transitions. The hosted `--pitr` check bookmarks
+the object, changes synthetic settings and profile, then restores and compares
+both records. Omit `--pitr` on local Wrangler, where bookmarks are unavailable.
+
+The asset check verifies all 1,746 catalog JPEG paths and decodes representative
+files in Chromium using the existing Playwright runtime. With the prototype
+secret, it also renders the catalog and an exercise detail. Use
+`--assets-only` to validate hosting without making API calls or initializing
+the database. Catalog photos are deployed from `public/exercises/images/`
+through Static Assets. A JSON restore contains data and catalog references.
 
 Use the trace's `executionModel` and `cpuTime` fields to distinguish the
 forwarding Worker from the Durable Object. Keep fixture and trace files within

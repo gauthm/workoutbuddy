@@ -1,12 +1,8 @@
 import { message } from '../utils/messages.js'
 import express from 'express'
-import { getDb } from '../db/database.js'
 import { resetProfile } from '../services/profileReset.js'
 
 export { resetProfile }
-
-const router = express.Router()
-const db     = getDb()
 
 // Editable fields with their types and constraints
 const PROFILE_SCHEMA = {
@@ -87,68 +83,72 @@ export function validateField(key, value) {
   return { valid: true }
 }
 
-// ── GET /user-profile ─────────────────────────────────────────
-router.get('/', (req, res) => {
-  try {
-    const row = db.prepare('SELECT * FROM user_profile WHERE id = 1').get()
-    res.json(parseProfile(row))
-  } catch (err) {
-    console.error('[GET /user-profile]', err.message)
-    res.status(500).json({ error: 'INTERNAL_ERROR' })
-  }
-})
+export function createUserProfileRouter(db) {
+  const router = express.Router()
 
-// ── PUT /user-profile ─────────────────────────────────────────
-// Update provided fields (partial patch)
-router.put('/', (req, res) => {
-  try {
-    const body = req.body
-    if (!body || typeof body !== 'object') {
-      return res.status(400).json({ error: 'INVALID_BODY' })
+  // ── GET /user-profile ─────────────────────────────────────────
+  router.get('/', (req, res) => {
+    try {
+      const row = db.prepare('SELECT * FROM user_profile WHERE id = 1').get()
+      res.json(parseProfile(row))
+    } catch (err) {
+      console.error('[GET /user-profile]', err.message)
+      res.status(500).json({ error: 'INTERNAL_ERROR' })
     }
+  })
 
-    const errors = []; const updates = []; const values = []
+  // ── PUT /user-profile ─────────────────────────────────────────
+  // Update provided fields (partial patch)
+  router.put('/', (req, res) => {
+    try {
+      const body = req.body
+      if (!body || typeof body !== 'object') {
+        return res.status(400).json({ error: 'INVALID_BODY' })
+      }
 
-    for (const [key, value] of Object.entries(body)) {
-      const r = validateField(key, value)
-      if (!r.valid) { errors.push(r.error); continue }
+      const errors = []; const updates = []; const values = []
 
-      // Serialize according to type
-      let dbValue = value
-      if (PROFILE_SCHEMA[key]?.type === 'json_array') dbValue = JSON.stringify(value)
-      if (PROFILE_SCHEMA[key]?.type === 'boolean_int') dbValue = (value === true || value === 1) ? 1 : 0
+      for (const [key, value] of Object.entries(body)) {
+        const r = validateField(key, value)
+        if (!r.valid) { errors.push(r.error); continue }
 
-      updates.push(`${key} = ?`)
-      values.push(dbValue)
+        // Serialize according to type
+        let dbValue = value
+        if (PROFILE_SCHEMA[key]?.type === 'json_array') dbValue = JSON.stringify(value)
+        if (PROFILE_SCHEMA[key]?.type === 'boolean_int') dbValue = (value === true || value === 1) ? 1 : 0
+
+        updates.push(`${key} = ?`)
+        values.push(dbValue)
+      }
+
+      if (errors.length > 0) return res.status(400).json({ error: 'VALIDATION_ERRORS', details: errors })
+      if (updates.length === 0) return res.status(400).json({ error: 'NO_FIELDS_TO_UPDATE' })
+
+      updates.push("updated_at = datetime('now')")
+      values.push(1)  // id=1 singleton
+
+      db.prepare(`UPDATE user_profile SET ${updates.join(', ')} WHERE id = ?`).run(...values)
+
+      const updated = db.prepare('SELECT * FROM user_profile WHERE id = 1').get()
+      res.json(parseProfile(updated))
+    } catch (err) {
+      console.error('[PUT /user-profile]', err.message)
+      res.status(500).json({ error: 'INTERNAL_ERROR' })
     }
+  })
 
-    if (errors.length > 0) return res.status(400).json({ error: 'VALIDATION_ERRORS', details: errors })
-    if (updates.length === 0) return res.status(400).json({ error: 'NO_FIELDS_TO_UPDATE' })
+  // ── DELETE /user-profile ──────────────────────────────────────
+  // Fully reset the singleton profile (never delete the id=1 row)
+  router.delete('/', (req, res) => {
+    try {
+      resetProfile(db)
+      const row = db.prepare('SELECT * FROM user_profile WHERE id = 1').get()
+      res.json(parseProfile(row))
+    } catch (err) {
+      console.error('[DELETE /user-profile]', err.message)
+      res.status(500).json({ error: 'INTERNAL_ERROR' })
+    }
+  })
 
-    updates.push("updated_at = datetime('now')")
-    values.push(1)  // id=1 singleton
-
-    db.prepare(`UPDATE user_profile SET ${updates.join(', ')} WHERE id = ?`).run(...values)
-
-    const updated = db.prepare('SELECT * FROM user_profile WHERE id = 1').get()
-    res.json(parseProfile(updated))
-  } catch (err) {
-    console.error('[PUT /user-profile]', err.message)
-    res.status(500).json({ error: 'INTERNAL_ERROR' })
-  }
-})
-
-// ── DELETE /user-profile ──────────────────────────────────────
-// Fully reset the singleton profile (never delete the id=1 row)
-router.delete('/', (req, res) => {
-  try {
-    resetProfile(db)
-    const row = db.prepare('SELECT * FROM user_profile WHERE id = 1').get()
-    res.json(parseProfile(row))
-  } catch (err) {
-    console.error('[DELETE /user-profile]', err.message)
-    res.status(500).json({ error: 'INTERNAL_ERROR' })
-  }
-})
-
-export default router
+  return router
+}

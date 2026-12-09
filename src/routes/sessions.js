@@ -295,8 +295,8 @@ export function createSessionsRouter(db, backup) {
         // Calendar weeks, not a counter incremented for every workout.
         if (session.program_id) {
           db.prepare(`UPDATE program SET current_week = MAX(1,
-            CAST((julianday(date('now','localtime')) - julianday(date(COALESCE(started_on,created_at)))) / 7 AS INTEGER) + 1)
-            WHERE id=?`).run(session.program_id)
+            CAST((julianday(?) - julianday(date(COALESCE(started_on,created_at)))) / 7 AS INTEGER) + 1)
+            WHERE id=?`).run(localIsoDate(),session.program_id)
         }
 
         // ── Update progression after completion ────────────────────

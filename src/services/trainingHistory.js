@@ -1,12 +1,15 @@
 import { rebuildExerciseProgression } from './exerciseProgression.js'
+import { localIsoDateFromTimestamp } from './date.js'
 
 // A cached review must not keep describing evidence which was edited or removed.
 export function invalidateSessionReview(db, session) {
-  if (!session?.program_id || !session.completed_at) return
+  if (!session?.program_id) return
+  const completedOn = localIsoDateFromTimestamp(session.completed_at)
+  if (!completedOn) return
   db.prepare(`DELETE FROM program_weekly_review
-    WHERE program_id=? AND week_start<=date(?,'localtime')
-      AND date(week_start,'+7 days')>date(?,'localtime')`)
-    .run(session.program_id,session.completed_at,session.completed_at)
+    WHERE program_id=? AND week_start<=?
+      AND date(week_start,'+7 days')>?`)
+    .run(session.program_id,completedOn,completedOn)
 }
 
 export function refreshHistoricalProgression(db, sessionId, exerciseIds) {

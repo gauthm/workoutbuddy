@@ -13,5 +13,6 @@
   },
   "workers_dev": true,
   "preview_urls": false,
+  "vars": { "WORKOUTBUDDY_TIME_ZONE": "Europe/Paris" },
   "observability": { "enabled": true, "head_sampling_rate": 1 }
 }

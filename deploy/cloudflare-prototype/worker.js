@@ -3,13 +3,10 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { httpServerHandler } from 'cloudflare:node'
 import { DurableObject } from 'cloudflare:workers'
 import express from 'express'
-import { readSettings } from '../../src/db/settings.js'
 import mergeAliasesSql from '../../src/db/mergeCatalogueAliases.sql'
-import { createDataRouter } from '../../src/routes/exportImport.js'
-import { createProgramsRouter } from '../../src/routes/programs.js'
-import { createSessionsRouter } from '../../src/routes/sessions.js'
-import { createSetsRouter } from '../../src/routes/sets.js'
+import { createApiRoutes } from '../../src/apiRoutes.js'
 import { createHttpApp } from '../../src/httpApp.js'
+import { localIsoDate } from '../../src/services/date.js'
 import { createSqliteAdapter } from './sqlite.js'
 import fixture from './.generated/fixture.json' with { type: 'json' }
 
@@ -38,8 +35,6 @@ export class WorkoutTraining extends DurableObject {
       metrics.rowsRead += rowsRead
       metrics.rowsWritten += rowsWritten
     })
-    const settings = express.Router()
-    settings.get('/', (_req, res) => res.json(readSettings(db)))
     const metrics = express.Router()
     metrics.use((req, res, next) => {
       const counters = { rowsRead: 0, rowsWritten: 0 }
@@ -55,24 +50,47 @@ export class WorkoutTraining extends DurableObject {
       security: { origin: env.PROBE_ORIGIN, trustProxy: false },
       routes: [
         ['/api/v1', metrics],
-        ['/api/v1/settings', settings],
-        ['/api/v1/programs', createProgramsRouter(db)],
-        ['/api/v1/sessions', createSessionsRouter(db, () => {})],
-        ['/api/v1', createSetsRouter(db)],
-        ['/api/v1', createDataRouter(db, {
+        ...createApiRoutes(db, {
           backup: () => {},
           listBackups: () => [],
           mergeAliases: database => {
             for (const statement of mergeAliases) database.exec(statement)
           },
-        })],
+        }),
       ],
     })
     this.bridge = httpServerHandler(createServer(api))
   }
 
   fetch(request) {
+    const { pathname, searchParams } = new URL(request.url)
+    if (pathname === '/api/probe/calendar-date' && request.method === 'GET') {
+      const date = new Date(searchParams.get('instant') || NaN)
+      if (!Number.isFinite(date.getTime())) return Response.json({ error: 'INVALID_DATE' }, { status: 400 })
+      return Response.json({ date: localIsoDate(date) }, { headers: { 'Cache-Control': 'no-store' } })
+    }
+    if (pathname === '/api/probe/bookmark' && request.method === 'GET') {
+      return this.ctx.storage.getCurrentBookmark()
+        .then(bookmark => Response.json({ bookmark }, { headers: { 'Cache-Control': 'no-store' } }))
+    }
+    if (pathname === '/api/probe/restore' && request.method === 'POST') {
+      return this.restore(request)
+    }
     return this.bridge.fetch(request)
+  }
+
+  async restore(request) {
+    if (request.headers.get('origin') !== this.env.PROBE_ORIGIN) {
+      return Response.json({ error: 'CROSS_ORIGIN_FORBIDDEN' }, { status: 403 })
+    }
+    const { bookmark } = await request.json()
+    if (typeof bookmark !== 'string' || !/^[a-f0-9-]{20,128}$/.test(bookmark)) {
+      return Response.json({ error: 'INVALID_BOOKMARK' }, { status: 400 })
+    }
+    await this.ctx.storage.onNextSessionRestoreBookmark(bookmark)
+    // Aborting intentionally disconnects this request. A fresh request observes
+    // the restored state after the object restarts.
+    this.ctx.abort()
   }
 }
 

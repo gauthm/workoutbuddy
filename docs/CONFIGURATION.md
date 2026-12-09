@@ -10,6 +10,7 @@ an `.env` file at the root, using [.env.example](../.env.example) as a reference
 | `HOST` | `127.0.0.1` | Listening address |
 | `PORT` | `3000` | HTTP port |
 | `DB_PATH` | `data/workoutbuddy.db` | SQLite database, path relative to startup directory or absolute |
+| `WORKOUTBUDDY_TIME_ZONE` | Host timezone | IANA timezone for the training calendar, for example `Europe/Paris`. Stored timestamps remain UTC |
 | `NODE_ENV` | development | `production` requires an explicit HTTPS origin |
 | `PUBLIC_ORIGIN` | Request's local HTTP origin | Exact public URL, for example `https://workout.example.com` |
 | `TRUST_PROXY` | disabled | `loopback` only when the proxy is local, protected and rewrites forwarded headers |
