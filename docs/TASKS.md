@@ -20,6 +20,15 @@ asynchronous binding would require a wider change to the synchronous access laye
 
 ### Prototype and decision
 
+Local feasibility check with Wrangler 4.172.1 and Express 5.3.0 passed for a
+Worker forwarding to a SQLite-backed Durable Object. Inside the object,
+`httpServerHandler(createServer(api))` handled Express JSON requests and
+`transactionSync()` rolled back a forced write failure. A subsequent read
+returned only the committed row. The disposable fixture used synthetic set
+data. The real WorkoutBuddy route slice and hosted Free measurements still
+need validation. Wrangler is installed for the local check and reports no
+authenticated Cloudflare account.
+
 1. **Prove the HTTP and SQL path.** Route `/api/v1` through the Worker to the
    single Durable Object and try the documented Node HTTP bridge with Express in
    the object. Inject its storage into the affected route handlers instead of
