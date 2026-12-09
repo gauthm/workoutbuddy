@@ -75,18 +75,3 @@ describe('T8.3 — Profile: clearable fields and reset', () => {
     assert.equal(res.body.sex, null)
   })
 })
-
-describe('Read-only advisor regardless of profile', () => {
-  for (const completed of [false,true]) {
-    it(`rejects changes even with onboarding_completed=${completed}`, async () => {
-      await request(app).put('/api/v1/user-profile').send({onboarding_completed:completed})
-      for (const action of ['create_program','add_equipment','complete_user_profile']) {
-        const res = await request(app).post('/api/v1/ai/apply-action').send({action:{
-          action,explanation:'Legacy action',data:{name:'Test',goal:'strength',level:'beginner',days_per_week:3,age:50}
-        }})
-        assert.equal(res.status,403)
-        assert.equal(res.body.error,'COACH_READ_ONLY')
-      }
-    })
-  }
-})

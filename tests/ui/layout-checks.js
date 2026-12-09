@@ -3,7 +3,7 @@ async (page) => {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   const results = []
-  const routes = ['#/','#/session','#/session/3','#/session/history','#/exercises','#/exercises/new','#/exercises/ab_roller','#/exercises/ab_roller/edit','#/programs','#/programs/1','#/programs/new','#/programs/generate','#/stats','#/stats/exercise/ab_roller','#/stats/bodyweight','#/calendar','#/equipment','#/settings','#/coach']
+  const routes = ['#/','#/session','#/session/3','#/session/history','#/exercises','#/exercises/new','#/exercises/ab_roller','#/exercises/ab_roller/edit','#/programs','#/programs/1','#/programs/new','#/programs/generate','#/stats','#/stats/exercise/ab_roller','#/stats/bodyweight','#/calendar','#/equipment','#/settings']
   for (const language of ['fr','en']) {
     await page.evaluate(async language => {
       const { i18n } = await import('/js/i18n.js')
@@ -23,7 +23,7 @@ async (page) => {
             language: document.documentElement.lang,
             overflow: document.documentElement.scrollWidth > innerWidth,
             activeTabs: document.querySelectorAll('[aria-current="page"]').length,
-            missingKeys: (document.querySelector('.view')?.innerText || '').match(/\b(?:settings|equipment|programs|stats|calendar|exercises|session|coach)\.[a-z_]+\b/g),
+            missingKeys: (document.querySelector('.view')?.innerText || '').match(/\b(?:settings|equipment|programs|stats|calendar|exercises|session)\.[a-z_]+\b/g),
             smallHeader: document.querySelector('.page-header').getBoundingClientRect().height < 52,
           })))
         }

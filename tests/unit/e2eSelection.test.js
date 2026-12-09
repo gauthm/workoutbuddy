@@ -11,11 +11,10 @@ test('shared and unknown application dependencies cannot silently skip browser c
 })
 test('docs alone select no browser tests and several domains combine without duplicates',()=>{
  assert.deepEqual(selectSuites(['README.md','docs/TASKS.md']),[])
- assert.deepEqual(selectSuites(['src/routes/settings.js','public/js/components/settings/AIProviderForm.js']),['settings','data'])
+ assert.deepEqual(selectSuites(['src/routes/settings.js','public/js/components/settings/SettingsView.js']),['settings','data'])
 })
 
-test('coach, dashboard and journey changes remain in their domains',()=>{
- assert.deepEqual(selectSuites(['public/js/components/coach/ChatMessage.js']),['coach'])
+test('dashboard and journey changes remain in their domains',()=>{
  assert.deepEqual(selectSuites(['public/js/views/DashboardView.js']),['dashboard'])
  assert.deepEqual(selectSuites(['tests/e2e/exercises.spec.js']),['exercises'])
  assert.deepEqual(selectSuites(['public/js/components/calendar/CalendarView.js']),['programs','sessions','history','dashboard'])
@@ -32,9 +31,9 @@ test('cache version alone does not rerun all journeys',()=>{
  assert.deepEqual(filterReleaseBump(['public/sw.js'],()=>{throw Error('missing')},()=>old),['public/sw.js'])
 })
 test('Node selection: documentation, frontend, transitive imports and explicit file',()=>{
- assert.deepEqual(selectNodeTests(['AGENTS.md','tests/e2e/coach.spec.js']),[])
+ assert.deepEqual(selectNodeTests(['AGENTS.md','tests/e2e/settings.spec.js']),[])
  assert.deepEqual(selectNodeTests(['public/js/views/DashboardView.js']),[])
- assert.deepEqual(selectNodeTests(['public/js/components/coach/CoachView.js']),['tests/integration/apiExports.test.js'])
+ assert.deepEqual(selectNodeTests(['public/js/components/settings/SettingsView.js']),['tests/integration/apiExports.test.js'])
  assert.deepEqual(selectNodeTests(['tests/unit/date.test.js']),['tests/unit/date.test.js'])
  assert.ok(selectNodeTests(['src/services/rmCalculator.js']).includes('tests/unit/rmCalculator.test.js'))
  assert.ok(selectNodeTests(['public/js/utils/rm.js']).includes('tests/unit/rmCalculator.test.js'))
@@ -44,7 +43,7 @@ test('Node selection: API domains and conservative global dependency fallback',(
  const equipment=selectNodeTests(['src/routes/equipment.js'])
  assert.ok(equipment.includes('tests/integration/equipmentEnhancements.test.js'))
  assert.ok(equipment.includes('tests/journeys/app.test.js'))
- assert.ok(!equipment.includes('tests/integration/coachChatPersistence.test.js'))
+ assert.ok(!equipment.includes('tests/integration/settings_complete.test.js'))
  assert.ok(!equipment.includes('tests/integration/httpSecurity.test.js'))
  for(const path of ['server.js','src/db/migrations/018_test.sql','src/services/newFeature.js','package.json','tests/helpers/in-process-request.js']) assert.deepEqual(selectNodeTests([path]),NODE_TESTS,path)
 })

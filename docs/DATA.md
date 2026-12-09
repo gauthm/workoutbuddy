@@ -14,10 +14,10 @@ These features are under **Settings → Advanced settings → Data**.
 
 | Action | Contents or effect |
 | --- | --- |
-| JSON export | Programs, session templates, sessions, deleted slots, sets, body weight, records, progressions, calculation context, reviews, inventory, exercise exclusions, profile, conversations, and settings; API key excluded |
+| JSON export | Programs, session templates, sessions, deleted slots, sets, body weight, records, progressions, calculation context, reviews, inventory, exercise exclusions, profile, and settings |
 | Session summary CSV | One row per session, with its information and totals |
 | Set details CSV | One row per set, with exercise, load, repetitions, and other measurements |
-| JSON import | Restores exported data, replacing covered data; backup beforehand and transactional restore. Recognized historical duplicates are merged with the catalog; a custom exercise without a recognized equivalent blocks import before any changes |
+| JSON import | Restores exported data, replacing covered data; backup beforehand and transactional restore. Recognized historical duplicates are merged with the catalog; a custom exercise without a recognized equivalent blocks import before any changes. Legacy v1 exports remain compatible; retired AI Coach data is ignored |
 | Local backup | Consistent SQLite copy in `data/backups/`, or the `backups/` directory beside the configured database |
 | Reset stats and history | Deletes sessions, sets, records, body weight, retained progress, and reviews; keeps programs, inventory, profile, settings, and pain areas |
 | Full reset | Deletes user data and pain areas; keeps the built-in catalog and application settings |
@@ -38,8 +38,8 @@ dedicated directory owned by the service account. A custom parent writable by th
 users is rejected. These permissions do not encrypt data or protect against root or a process
 running under the same account.
 
-The API key remains in SQLite and its backups; downloaded exports are subject to the receiving
-device's permissions.
+Older backups made before the AI Coach was removed can still contain that data. Downloaded
+exports are subject to the receiving device's permissions.
 
 ## Copy and restore SQLite
 

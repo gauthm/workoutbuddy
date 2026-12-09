@@ -14,8 +14,6 @@ async page => {
       body=draft
     } else if(path==='/api/v1/programs/generate'){created++;body={...draft,id:999}}
     else if(path==='/api/v1/programs/999')body={...draft,id:999,plan:{parameters:{}},is_active:false}
-    else if(path==='/api/v1/ai/conversations')body={conversations:[]}
-    else if(path==='/api/v1/ai/advice')body={advice:[]}
     else if(path==='/api/v1/settings')body={language:'fr',theme:'dark'}
     else if(path==='/api/v1/programs')body={programs:[]}
     else return route.fallback()
@@ -56,12 +54,8 @@ async page => {
   await page.getByRole('button',{name:'Créer ce programme'}).click()
   await page.waitForURL('**/#/programs/999')
   assert(created===1,'One creation')
-  assert(writes.every(w=>['/api/v1/programs/preview','/api/v1/programs/generate'].includes(w.path)),'No chat or profile writes during questionnaire')
+  assert(writes.every(w=>['/api/v1/programs/preview','/api/v1/programs/generate'].includes(w.path)),'No unrelated writes during questionnaire')
   checks.push('Questions, selection limits, equipment dialog, retry, preview, back and creation')
-  await page.goto('http://workoutbuddy.test/#/coach');await page.getByText('Le conseiller explique tes progrès', {exact:false}).waitFor()
-  assert(await page.locator('.action-preview').count()===0,'No executable actions')
-  assert(await page.locator('.onboarding-banner').count()===0,'No chat onboarding')
-  checks.push('Read-only advisor without onboarding or action controls')
   for(const width of [320,390,768,1280]){
     await page.setViewportSize({width,height:844});await page.goto('http://workoutbuddy.test/#/programs/new');await page.getByRole('heading',{name:'Quel est ton objectif principal ?'}).waitFor();await validateLayout()
   }

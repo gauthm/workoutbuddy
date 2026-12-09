@@ -48,9 +48,6 @@ automatic detection.
 ### Pre-release checks
 
 Pre-update validation: `npm ci && npm test` in the source copy; isolated journeys according to
-`docs/TESTS_E2E.md`. Check TLS/HTTP 308, protected UI/API/export/AI, public worker without private
+`docs/TESTS_E2E.md`. Check TLS/HTTP 308, protected UI/API/export, public worker without private
 data, forged headers, alternate Host, and direct ports. Test MFA, logout, expiration,
 import/export/backup on a disposable database behind the proxy, restarts, and restore.
-
-The AI Coach remains disabled without an explicitly selected free provider; no real call can
-be validated without configuration.

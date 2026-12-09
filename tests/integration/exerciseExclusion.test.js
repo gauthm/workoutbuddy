@@ -107,13 +107,4 @@ describe('T7.5 — Exercise exclusion API', () => {
     assert.equal(res.body.error, 'MISSING_IS_EXCLUDED')
   })
 
-  it('chat can no longer exclude exercises', async () => {
-    const before = getDb().prepare('SELECT * FROM exercise WHERE id=?').get(realExerciseId2)
-    const res = await request(app).post('/api/v1/ai/apply-action').send({action:{
-      action:'exclude_exercises', explanation:'Legacy action',data:{exercise_ids:[realExerciseId2],reason:'Test'}
-    }})
-    assert.equal(res.status,403)
-    assert.equal(res.body.error,'COACH_READ_ONLY')
-    assert.deepEqual(getDb().prepare('SELECT * FROM exercise WHERE id=?').get(realExerciseId2),before)
-  })
 })

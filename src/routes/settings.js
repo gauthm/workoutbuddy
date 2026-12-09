@@ -2,8 +2,8 @@ import { message } from '../utils/messages.js'
 import { ALL_MUSCLES } from '../../public/js/utils/muscles.js'
 import express from 'express'
 import { getDb } from '../db/database.js'
+import { readSettings } from '../db/settings.js'
 import { validateField as validateProfileField } from './userProfile.js'
-import { testConnection, listModels } from '../services/aiProvider.js'
 
 const router = express.Router()
 const db     = getDb()
@@ -19,9 +19,6 @@ const SETTINGS_SCHEMA = {
   keep_screen_awake:                  { type: 'boolean' },
   network_host:                       { type: 'enum',   enum: ['127.0.0.1','0.0.0.0'] },
   network_port:                       { type: 'number', min: 1024, max: 65535 },
-  ai_base_url:                        { type: 'string' },
-  ai_model:                           { type: 'string' },
-  ai_api_key:                         { type: 'string' },
   progression_failure_threshold:      { type: 'number', min: 1,  max: 5 },
   progression_weight_reduction_pct:   { type: 'number', min: 5,  max: 30 },
   plateau_detection_sessions:         { type: 'number', min: 3,  max: 8 },
@@ -30,10 +27,6 @@ const SETTINGS_SCHEMA = {
   deload_load_reduction_pct:          { type: 'number', min: 10, max: 40 },
   deload_volume_reduction_pct:        { type: 'number', min: 20, max: 60 },
   deload_min_sets:                    { type: 'number', min: 1,  max: 4 },
-  equipment_advice_cooldown_days:     { type: 'number', min: 1,  max: 90 },
-  equipment_advice_max_load_sessions: { type: 'number', min: 1,  max: 5 },
-  equipment_advice_min_increment_pct: { type: 'number', min: 1,  max: 20 },
-  equipment_advice_plateau_sessions:  { type: 'number', min: 3,  max: 10 },
   linear_increment_kg:                { type: 'number', min: 0.5, max: 10 },
   linear_dumbbell_increment_kg:       { type: 'number', min: 0.5, max: 5 },
   bodyweight_display_days:            { type: 'number', min: 30, max: 730 },
@@ -45,20 +38,7 @@ const SETTINGS_SCHEMA = {
   auto_next_exercise:                 { type: 'boolean' },
 }
 
-const HIDDEN_KEYS = new Set(['ai_api_key'])
 const NETWORK_KEYS = new Set(['network_host','network_port'])
-
-function getAllSettings(db) {
-  const rows = db.prepare('SELECT key, value FROM settings').all()
-  const result = {}
-  for (const row of rows) {
-    if (HIDDEN_KEYS.has(row.key)) continue
-    result[row.key] = JSON.parse(row.value)
-  }
-  const keyRow = db.prepare("SELECT value FROM settings WHERE key='ai_api_key'").get()
-  result.ai_api_key_set = keyRow ? JSON.parse(keyRow.value) !== '' : false
-  return result
-}
 
 export function validateValue(key, value) {
   const schema = SETTINGS_SCHEMA[key]
@@ -74,15 +54,13 @@ export function validateValue(key, value) {
     if (schema.max !== undefined && n > schema.max) return { valid: false, error: `${key} ≤ ${schema.max}.` }
   } else if (schema.type === 'enum') {
     if (!schema.enum.includes(value)) return { valid: false, error: message('validation.valid_values', { key: key, values: schema.enum.join(', ') }) }
-  } else if (schema.type === 'string') {
-    if (typeof value !== 'string') return { valid: false, error: message('validation.string_required', { key: key }) }
   }
   return { valid: true }
 }
 
 // ── GET /settings ──────────────────────────────────────────────
 router.get('/', (req, res) => {
-  try { res.json(getAllSettings(db)) }
+  try { res.json(readSettings(db)) }
   catch (err) { console.error('[GET /settings]', err.message); res.status(500).json({ error: 'INTERNAL_ERROR' }) }
 })
 
@@ -103,7 +81,7 @@ router.put('/', (req, res) => {
       "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
     )
     db.transaction(() => { for (const {key,value} of valid) stmt.run(key, JSON.stringify(value)) })()
-    const response = getAllSettings(db)
+    const response = readSettings(db)
     if (valid.some(v => NETWORK_KEYS.has(v.key))) response.restart_required = true
     res.json(response)
   } catch (err) { console.error('[PUT /settings]', err.message); res.status(500).json({ error: 'INTERNAL_ERROR' }) }
@@ -136,59 +114,8 @@ router.post('/save', (req,res) => {
         db.prepare("UPDATE user_profile SET display_name=?,sex=?,date_of_birth=?,updated_at=datetime('now') WHERE id=1").run(updated.display_name,updated.sex,updated.date_of_birth)
       }
     })()
-    res.json({settings:getAllSettings(db),profile:db.prepare('SELECT display_name,sex,date_of_birth FROM user_profile WHERE id=1').get(),restart_required:settings.some(([key])=>NETWORK_KEYS.has(key))})
+    res.json({settings:readSettings(db),profile:db.prepare('SELECT display_name,sex,date_of_birth FROM user_profile WHERE id=1').get(),restart_required:settings.some(([key])=>NETWORK_KEYS.has(key))})
   } catch (err) { console.error('[POST /settings/save]',err.message);res.status(500).json({error:'INTERNAL_ERROR'}) }
 })
-
-// Preview connection settings without persisting draft credentials.
-function getDraftAiSettings(body) {
-  const saved = getAiSettings(db)
-  if (body === undefined) return saved
-  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('INVALID_AI_SETTINGS')
-  for (const [key,value] of Object.entries(body)) {
-    if (!['ai_base_url','ai_model','ai_api_key'].includes(key) || typeof value !== 'string') throw new Error('INVALID_AI_SETTINGS')
-    saved[key.replace('ai_','')] = value
-  }
-  return saved
-}
-
-// ── POST /settings/test-ai ─────────────────────────────────────
-router.post('/test-ai', async (req, res) => {
-  try {
-    const s = getDraftAiSettings(req.body)
-    if (!s.base_url || !s.model) return res.status(400).json({ success: false, error: message('ai.not_configured') })
-    const result = await testConnection(s)
-    res.json(result)
-  } catch (err) { res.status(400).json({ success: false, error: err.message }) }
-})
-
-// ── GET /settings/ai-models ────────────────────────────────────
-router.get('/ai-models', async (req, res) => {
-  try {
-    const s = getAiSettings(db)
-    if (!s.base_url) return res.status(400).json({ error: message('ai.missing_base_url') })
-    const result = await listModels(s)
-    res.json(result)
-  } catch (err) { res.status(400).json({ error: err.message }) }
-})
-
-router.post('/ai-models', async (req,res) => {
-  try {
-    const s = getDraftAiSettings(req.body)
-    if (!s.base_url) return res.status(400).json({ error: message('ai.missing_base_url') })
-    res.json(await listModels(s))
-  } catch (err) { res.status(400).json({ error: err.message }) }
-})
-
-// ── Export helper ──────────────────────────────────────────────
-export function getAiSettings(db) {
-  const keys = ['ai_base_url','ai_model','ai_api_key']
-  const result = {}
-  for (const key of keys) {
-    const row = db.prepare('SELECT value FROM settings WHERE key=?').get(key)
-    result[key.replace('ai_','')] = row ? JSON.parse(row.value) : ''
-  }
-  return result  // { base_url, model, api_key }
-}
 
 export default router

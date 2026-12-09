@@ -169,7 +169,7 @@ values with `systemctl show`. The WorkoutBuddy isolation drop-in also protects t
 kernel logs, hostname, and `/proc`, prohibits namespace creation, and filters privileged
 system calls. It disables core dumps.
 
-Keep executable mappings needed by Node's JIT and outbound networking needed by the AI Coach.
+Keep executable mappings needed by Node's JIT.
 Test protections in an instance with a disposable database before applying them to another host.
 With SELinux enforcing, install `selinux-policy-targeted`, apply `restorecon` to installed paths,
 and check `ps -eZ` and AVCs after the journeys. The Caddy package provides its policy.

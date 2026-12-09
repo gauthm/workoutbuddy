@@ -30,7 +30,7 @@ npm run test:in-process   # Same full suite as npm test
 
 Tests use isolated in-memory or temporary databases. By default, `npm test` runs Express
 requests directly, without ephemeral TCP ports; Playwright covers real HTTP exchanges.
-Complete journeys exercise the real API and engine without an AI service:
+Complete journeys exercise the real API and engine:
 program/calendar, workout/progression, deletion/history, export/import, settings,
 replacement and invalid-import rollback.
 
@@ -79,8 +79,7 @@ Frontend messages belong in `public/locales/fr.json` and `public/locales/en.json
 `src/locales/en.json` and use `message()` from `src/utils/messages.js`, with named
 `{{parameters}}`. Backend messages retain French by default to preserve existing API
 responses and saved explanations; English is available through the helper's explicit locale
-argument. Internal AI instructions are written in English while retaining the Coach's
-response-language policy.
+argument.
 
 ## Repository navigation
 

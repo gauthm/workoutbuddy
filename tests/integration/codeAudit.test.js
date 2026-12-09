@@ -47,18 +47,15 @@ test('an incomplete import deletes no data',async()=>{
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM exercise').get().n,count)
 })
 
-test('export/import preserves profile, exclusions and local API key',async()=>{
+test('export/import preserves profile and exclusions',async()=>{
   db.prepare("UPDATE user_profile SET display_name='Audit', secondary_goals='[\"strength\"]' WHERE id=1").run()
   db.prepare("UPDATE exercise SET is_excluded=1,exclusion_reason='Audit' WHERE id='audit_ex'").run()
-  db.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES ('ai_api_key','\"secret-test\"')").run()
   const exp=await request(app).get('/api/v1/export')
   assert.equal(exp.body.data.user_profile.display_name,'Audit')
-  assert.equal(exp.body.data.settings.ai_api_key,undefined)
   const imp=await request(app).post('/api/v1/import').send(exp.body)
   assert.equal(imp.status,200)
   assert.equal(db.prepare('SELECT display_name FROM user_profile WHERE id=1').get().display_name,'Audit')
   assert.equal(db.prepare("SELECT is_excluded FROM exercise WHERE id='audit_ex'").get().is_excluded,1)
-  assert.equal(JSON.parse(db.prepare("SELECT value FROM settings WHERE key='ai_api_key'").get().value),'secret-test')
 })
 
 test('a SQLite backup contains latest writes, even without checkpoint',()=>{
@@ -149,15 +146,6 @@ test('an invalid dumbbell increment does not block the load engine',()=>{
   }
 })
 
-test('batch AI actions are rejected without changes',async()=>{
-  const before=db.prepare("SELECT value FROM settings WHERE key='theme'").get().value
-  const result=await request(app).post('/api/v1/ai/apply-actions').send({actions:[
-    {action:'update_settings',explanation:'Audit',data:{theme:'light'}},
-    {action:'update_settings',explanation:'Audit',data:{network_port:-1}},
-  ]})
-  assert.equal(result.status,403)
-  assert.equal(db.prepare("SELECT value FROM settings WHERE key='theme'").get().value,before)
-})
 
 test('skipped or completed appointments are not recreated by the scheduler',()=>{
   const p=db.prepare("INSERT INTO program(name,goal,level,days_per_week,is_active) VALUES ('Audit','strength','beginner',3,1)").run().lastInsertRowid
@@ -180,9 +168,17 @@ test('deleting a program preserves workout history',async()=>{
 
 test('an export larger than 100 KB can be reimported',async()=>{
   const exp=await request(app).get('/api/v1/export')
-  exp.body.data.settings.ai_model='x'.repeat(150000)
+  exp.body.data.body_weights = Array.from({ length: 3000 }, (_, index) => ({
+    id: index + 1,
+    date: new Date(Date.UTC(2010, 0, index + 1)).toISOString().slice(0, 10),
+    weight_kg: 75,
+    notes: null,
+    created_at: '2026-10-01 10:00:00',
+  }))
+  assert.ok(Buffer.byteLength(JSON.stringify(exp.body)) > 100 * 1024)
   const result=await request(app).post('/api/v1/import').send(exp.body)
   assert.equal(result.status,200)
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM body_weight').get().n, 3000)
 })
 
 test('undoing then revalidating a set preserves values and recalculates records and volume',async()=>{

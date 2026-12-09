@@ -2,9 +2,8 @@ async page => {
   const checks=[],writes=[],errors=[]
   const assert=(condition,message)=>{if(!condition)throw new Error(message)}
   const settings={unit:'kg',language:'fr',theme:'dark',rm_formula:'epley',network_host:'127.0.0.1',network_port:3000,
-    show_rpe_field:false,timer_sound_enabled:true,timer_vibration_enabled:true,ai_api_key_set:false,
+    show_rpe_field:false,timer_sound_enabled:true,timer_vibration_enabled:true,
     progression_failure_threshold:4,progression_weight_reduction_pct:15,plateau_detection_sessions:6,
-    equipment_advice_cooldown_days:20,equipment_advice_max_load_sessions:4,equipment_advice_min_increment_pct:7,
     deload_auto_enabled:false,warmup_sets_count:3,show_rir_field:true,default_rest_seconds:180}
   const internalBefore=JSON.stringify(settings)
   page.on('pageerror',e=>errors.push(e.message))
@@ -24,7 +23,7 @@ async page => {
   assert(await advanced.getAttribute('aria-expanded')==='false','Advanced settings open by default')
   for(const title of ['Signaux matériel','Progression','Deload','Réseau'])assert(await page.getByRole('button',{name:title,exact:true}).count()===0,'Obsolete section: '+title)
   for(const key of ['warmup_sets_count','show_rir_field','default_rest_seconds','linear_increment_kg','linear_dumbbell_increment_kg','bodyweight_display_days',
-    'progression_failure_threshold','progression_weight_reduction_pct','plateau_detection_sessions','deload_auto_enabled','deload_min_sets','equipment_advice_cooldown_days'])
+    'progression_failure_threshold','progression_weight_reduction_pct','plateau_detection_sessions','deload_auto_enabled','deload_min_sets'])
     assert(await page.locator('[id="SettingsView-state-settings-'+key+'"]').count()===0,'Obsolete control remains: '+key)
   assert(writes.length===0&&JSON.stringify(settings)===internalBefore,'Opening settings modifies engine configuration')
   await page.getByRole('button',{name:'En séance',exact:true}).click()
@@ -34,7 +33,7 @@ async page => {
   await page.getByLabel('Son du timer',{exact:true}).uncheck()
   await page.waitForFunction(()=>window.__store.settings.timer_sound_enabled===false)
   assert(Object.keys(writes[1]).join(',')==='timer_sound_enabled','Timer preference writes unrelated settings')
-  assert(settings.progression_failure_threshold===4&&settings.equipment_advice_cooldown_days===20&&settings.warmup_sets_count===3,'Hidden configuration changed')
+  assert(settings.progression_failure_threshold===4&&settings.warmup_sets_count===3,'Hidden configuration changed')
   checks.push('Obsolete controls removed; engine settings preserved; working session preferences')
   await advanced.click();await page.locator('.rm-formula-help summary').click()
   assert(await page.locator('.rm-formula-help dt').count()===5,'RM explanations missing')
@@ -52,9 +51,7 @@ async page => {
   await page.evaluate(async()=>{const {i18n}=await import('/js/i18n.js');await i18n.setLocale('en')})
   assert(await page.getByRole('button',{name:'Advanced settings',exact:true}).count()===1,'English advanced section missing')
   assert(await page.getByRole('button',{name:'During workouts',exact:true}).count()===1,'English session section missing')
-  await page.getByRole('button',{name:'AI advisor',exact:true}).click()
-  assert(await page.getByText('Optional conversational advisor setup.',{exact:false}).count()===1,'Advisor optional description missing')
-  checks.push('French and English sections, optional advisor clearly described')
+  checks.push('French and English section labels')
   assert(errors.length===0,errors.join('\n'))
   return {checks,layouts:layouts.length,writes,errors}
 }

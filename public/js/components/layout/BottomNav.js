@@ -12,7 +12,6 @@ export default {
       { hash: '#/session', icon: '🏋️', labelKey: 'nav.session',   routes: ['SessionActiveView'] },
       { hash: '#/exercises', icon: '📖', labelKey: 'nav.exercises', secondLineKey: 'nav.equipment_line', routes: ['ExerciseListView','ExerciseDetailView'] },
       { hash: '#/stats',   icon: '📊', labelKey: 'nav.stats',     routes: ['StatsDashboardView','ExerciseProgressView','BodyWeightView'] },
-      { hash: '#/coach',   icon: '🤖', labelKey: 'nav.coach',     routes: ['CoachView'] },
       { hash: '#/settings',icon: '⚙️', labelKey: 'nav.settings',  routes: ['SettingsView'] },
     ]
 

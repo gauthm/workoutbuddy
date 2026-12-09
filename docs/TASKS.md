@@ -8,117 +8,15 @@ the history remains in Git.
 Usage: [README](../README.md). Code navigation: [CODEBASE](CODEBASE.md).
 Instructions: [AGENTS](../AGENTS.md).
 
-## 1. Remove the AI Coach and release on the VPS
+## 1. Release the AI Coach removal on the VPS
 
-This is an independently releasable application change. It covers the chat,
-provider integration, generated equipment advice and stored coach data. Preserve
-the program generator, starting-load suggestions, session adjustments, progression,
-deload, exercise replacement, equipment calculations and scheduling.
-
-### Implementation
-
-1. **Remove the browser feature.** Delete the components under
-   `public/js/components/coach/` and the AI provider form in
-   `public/js/components/settings/`. Remove the Coach route and navigation items,
-   the Coach-specific `KeepAlive` behavior in `AppShell.js`, API client methods,
-   coach-only styles and French and English translation keys. Audit shared modal,
-   viewport and mobile keyboard logic before pruning it. Remove deleted modules
-   from the service-worker precache and increment `CACHE_NAME`. Check where an old
-   Coach bookmark lands, and verify an installed PWA updates from the previous release.
-2. **Remove server code.** Unmount and delete `src/routes/ai.js`, remove provider
-   connection and model discovery endpoints and AI settings from
-   `src/routes/settings.js`, and prune the AI branch of `httpSecurity.js`.
-   In `src/routes/sessions.js`, remove the post-completion
-   `runAllSignalChecks` and `generatePendingAdviceTexts` calls and unused values
-   returned by the completion transaction. Delete the provider, prompt builder,
-   streaming parser and advice services after checking their callers.
-   Keep the shared import limits and the session completion transaction,
-   its backup and subsequent scheduling. Remove unused backend message keys.
-3. **Remove stored coach data.** Add the next SQL migration. Drop
-   `coach_message` before `coach_conversation`, drop `equipment_advice`, and
-   delete the retired AI provider and equipment-advice settings including the API
-   key. Leave numbered migrations intact. Update the import, export, backup
-   reporting and reset paths that reference those tables or settings. Continue to
-   accept existing v1 JSON exports. Ignore retired arrays and setting keys on
-   import, remove them from required fields and emit only supported fields in new
-   v1 exports. Check that the retired keys cannot be reintroduced through settings
-   updates or import. Older private backups can still contain the former provider
-   key and chat history and should be handled as private archives.
-4. **Prune obsolete tests and documentation.** Delete coach-only tests and
-   fixtures. Update shared settings, data, security and browser tests where
-   they cover retained behavior. Remove the coach domain and stale mappings
-   from test selectors. Replace the settings-and-coach guide with a settings
-   guide and update inbound links, README, documentation index, code index and
-   affected authentication, mobile, configuration and testing guides.
-
-### Implementation details by file
-
-| Area | Work to implement | Behavior to verify |
-| --- | --- | --- |
-| `public/js/router.js`, `BottomNav.js`, `AppShell.js` | Remove the Coach route, icon, component registration and render branch. Let old `#/coach` links use the router's existing dashboard fallback. Check any navigation layout that assumes the old tab count. | Remaining tabs render and navigate on desktop and mobile. Leaving and resuming a workout still works. |
-| `public/js/components/settings/SettingsView.js`, `public/js/api.js` | Remove the AI form and its reference. In `dirty`, `busy`, discard and `saveAll`, remove the AI-specific conditions and patch merge. Delete the provider and coach API wrappers. | The existing settings/profile batch save, validation, discard, logout and **Save and update** still work. |
-| `public/sw.js`, `public/css/components.css`, `public/locales/` | Remove the Coach module URLs, provider form and orphaned `AITooltip.js` and its precache entry after checking callers. Remove CSS and keys by reference, including dynamic keys. Preserve generic styles, shared profile labels and workout adjustment copy. | A previously installed service worker updates successfully. There are no failed module loads or missing translations in either language. |
-| `server.js`, `src/routes/settings.js`, `src/services/httpSecurity.js` | Remove the route mount, provider handlers, provider setting validators and response flags. Remove the AI limiter and its error branch while retaining the import/reset/backup and program limits. Check provider-specific documentation and request handling comments. | `/api/v1/ai/*` and removed settings endpoints return JSON 404. Supported settings and limits behave as before. |
-| `src/routes/sessions.js`, `src/services/` | Remove the advice check and text generation after commit. Delete `aiProvider.js`, `systemPromptBuilder.js`, `actionStreamParser.js`, `coachingAdvisor.js` and `adviceTextGenerator.js` once their callers are removed. Check backend message keys and delete only unused entries. | A successful completion still saves progression and records, returns its deload information, triggers a backup and schedules following sessions. |
-| `src/routes/exportImport.js`, `src/db/migrations/` | Remove advice and conversation selects, inserts, deletes, validation rules and counts. Use the same retired-setting filter for settings export and import. Update any Settings data summary displaying retired counts. Add migration `019` if it is still the next number at implementation time. | Old and new exports load through the normal import endpoint. Resets and backup actions complete against the migrated schema. |
-
-Explicitly delete and filter `ai_base_url`, `ai_model`, `ai_api_key`,
-`equipment_advice_cooldown_days`, `equipment_advice_max_load_sessions`,
-`equipment_advice_min_increment_pct` and `equipment_advice_plateau_sessions`.
-Remove the derived `ai_api_key_set` response
-field as well and discard it if an imported file contains it. Preserve the
-existing policy for unrelated settings. Count only settings actually imported.
-Historical SQL still contains the original identifiers because new installations
-apply those migrations before the removal migration.
-
-Validate the upgrade and both restore paths.
-
-1. **Upgrade in place.** Build a fixture up to migration 018, add a completed
-   workout with sets and progression data, a current program, ordinary settings
-   and synthetic coach records. Apply the new migration using the real migrator.
-   Compare training rows and foreign-key integrity, confirm removal of the tables
-   and keys, and rerun the migrator to check restart behavior.
-2. **Restore an old v1 file into the new version.** Include
-   `coach_conversations`, `coach_messages`, `equipment_advice` and retired
-   settings in the fixture. Verify that only supported data is restored and that a
-   malformed workout row still rejects the import atomically. Use a dummy key in
-   the fixture and assert it is absent from both storage and HTTP output.
-3. **Restore a new v1 file.** Export, restore into a fresh migrated instance and
-   compare program state, sessions, sets, personal records, exercise progression,
-   preferences and exclusions. The pre-removal importer requires
-   `equipment_advice`, so a new export is guaranteed to round-trip through the
-   post-removal importer. Rehearse any recovery to pre-removal code with the
-   pre-migration SQLite backup and a plan to reconcile later training writes.
-
-### Acceptance and delivery
-
-- Exercise a fresh database and an isolated pre-removal database populated with
-  workouts, progression and coach data. After migration, verify that workout
-  records are intact, the retired tables and keys are gone, and importing an old
-  JSON export restores training data without restoring retired fields.
-  Round-trip a new export and check both reset paths.
-- Verify that removed API paths return the normal JSON 404. Check the ordinary
-  settings sheet, starting and completing a workout, and the calendar on desktop
-  and mobile. Include the service-worker update journey because installed clients
-  can still have the deleted modules cached. Choose affected Node and browser
-  tests after reviewing the diff. Follow the repository's isolated fixture rules.
-- Commit and push after validation. On the VPS, back up SQLite before applying
-  the migration, then use the installed distribution's backend release procedure.
-  Verify service health, served frontend version and authenticated access. For
-  rollback, pair the previous code with the pre-migration database or account for
-  training writes from after the release before reverting. Follow the
-  [Linux deployment guide](DEPLOYMENT_LINUX.md) or
-  [Docker deployment guide](DEPLOYMENT_DOCKER.md), as applicable.
-
-Use `npm run test:affected -- --list` to review Node coverage. Relevant suites
-include `tests/integration/settings_complete.test.js`, `userProfileSettings.test.js`,
-`exportImport.test.js`, `apiExports.test.js`, `session.test.js`,
-`sessionAdjustment.test.js`, `sessionReset.test.js` and
-`tests/unit/httpSecurity.test.js` and `e2eSelection.test.js`. Review the affected
-browser selection for settings, updates, sessions, dashboard/navigation and
-security. Move any generic focus or keyboard regression test out of the removed
-coach suite if it has no equivalent in a retained screen. The exact test set
-depends on the final diff because shared navigation can affect several journeys.
+The removal is implemented in the application and migration 019. Before the
+release, validate the targeted Node and browser journeys on isolated databases.
+Pull the validated commit into the VPS source checkout, keep the previous running
+copy, and take a consistent SQLite backup outside automatic retention before the
+migration. Verify service health, schema version 019, the served service-worker
+version and access through the existing proxy. Follow the
+[Linux deployment guide](DEPLOYMENT_LINUX.md).
 
 ## 2. Test whether Cloudflare Workers Free can replace the VPS
 

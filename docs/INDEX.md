@@ -13,7 +13,7 @@ describe application behavior and operations in detail.
 | [Programs and calendar](PROGRAMS.md) | Questionnaire, priorities, activation, duration and navigation |
 | [Exercises and equipment](EXERCISES_EQUIPMENT.md) | Catalog, languages, inventory, pain and replacement |
 | [Workouts and progression](WORKOUTS_PROGRESSION.md) | Data entry, resuming workouts, weights, calculations and history |
-| [Settings and AI Coach](SETTINGS_COACH.md) | Profile, keeping the screen awake, saving settings, chat and API key |
+| [Settings](SETTINGS.md) | Profile, keeping the screen awake, saving settings and signing out |
 | [Mobile access](MOBILE.md) | Local network, home screen, gestures and updates |
 | [Data](DATA.md) | Export, import, backups, permissions and resets |
 

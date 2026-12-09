@@ -91,7 +91,10 @@ test('network failure while saving → intact draft → successful retry',async(
 
 test('logout remains hidden for local installation without authentication',async({page})=>{
  await page.goto('/#/settings')
- await expect(page.locator('.settings-section')).toHaveCount(5)
+ await expect(page.locator('.settings-section__title')).toHaveText([
+  L('settings.section_general'), L('settings.section_profile'),
+  L('settings.section_session'), L('settings.section_advanced'),
+ ])
  await expect(page.getByRole('button',{name:L('settings.logout'),exact:true})).toHaveCount(0)
 })
 

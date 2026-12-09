@@ -1,6 +1,7 @@
 import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import request from '../helpers/in-process-request.js'
+import { retiredSettings, retiredExportFields } from '../helpers/retired-coach.js'
 
 // Set isolation before importing any application module; never use the running app.
 process.env.DB_PATH = ':memory:'
@@ -37,7 +38,6 @@ beforeEach(async () => {
   await post('/reset-all')
   await put('/settings', {
     unit: 'kg', rm_formula: 'epley', painful_muscles: [],
-    ai_api_key: '', ai_base_url: '', ai_model: '',
   })
   for (const item of [
     { category: 'dumbbell_adjustable', name: 'Pair', count: 2, weight_min_kg: 2, weight_max_kg: 40, weight_step_kg: 1 },
@@ -183,34 +183,45 @@ test('data: export → reset → import → recover identical data and continue'
   const backup = await get('/export')
   const before = backup.data
   for (const key of ['sessions', 'set_logs', 'body_weights', 'personal_records', 'exercise_progressions', 'exercise_progression_events']) assert.ok(before[key].length, key)
-  assert.equal(Object.hasOwn(before.settings, 'ai_api_key'), false)
   await post('/reset-all')
   assert.equal((await get('/stats/overview')).total_sessions, 0)
   await post('/import', backup)
   assert.deepEqual(await exported(), before, 'Full JSON round trip must preserve the entire payload')
+  const legacy = structuredClone(backup)
+  Object.assign(legacy.data, retiredExportFields)
+  Object.assign(legacy.data.settings, retiredSettings)
+  await post('/reset-all')
+  const restored = await post('/import', legacy)
+  assert.equal(restored.imported.settings, Object.keys(before.settings).length)
+  for (const field of Object.keys(retiredExportFields)) assert.equal(Object.hasOwn(restored.imported, field), false, field)
+  const storedSetting = db.prepare('SELECT value FROM settings WHERE key = ?')
+  for (const key of Object.keys(retiredSettings)) assert.equal(storedSetting.get(key), undefined, key)
+  assert.deepEqual(await exported(), before, 'Legacy v1 restores the same training data')
+
+  // Break a foreign key to exercise rollback after the importer clears existing rows.
+  legacy.data.set_logs[0].session_exercise_id = -1
+  const rejected = await post('/import', legacy, 400)
+  assert.equal(rejected.error, 'INVALID_IMPORT_FORMAT')
+  assert.deepEqual(await exported(), before)
   const next = await startTemplate(run.template)
   const target = await get(`/sessions/${next.id}/target/${run.slot.id}`)
   assert.ok(target.weight_kg > 10)
   assert.equal((await get('/stats/overview')).total_sessions, 1)
 })
 
-test('settings: atomic error → correction → batch save → key preserved', async () => {
+test('settings: atomic error → correction → batch save → reload', async () => {
   const before = await exported()
-  const draft = { settings: { unit: 'lb', rm_formula: 'brzycki', ai_model: 'test-model', ai_base_url: 'http://unused.invalid/v1', ai_api_key: 'test-secret' }, profile: { display_name: 'Alex', date_of_birth: 'invalid' } }
+  const draft = { settings: { unit: 'lb', rm_formula: 'brzycki' }, profile: { display_name: 'Alex', date_of_birth: 'invalid' } }
   await post('/settings/save', draft, 400)
-  assert.deepEqual(await exported(), before, 'Invalid profile must not partially save settings or credentials')
+  assert.deepEqual(await exported(), before, 'Invalid profile must not partially save settings')
   draft.profile.date_of_birth = '1990-02-15'
   const saved = await post('/settings/save', draft)
   assert.equal(saved.profile.display_name, 'Alex')
   assert.equal(saved.settings.unit, 'lb')
   assert.equal(saved.settings.rm_formula, 'brzycki')
-  assert.equal(saved.settings.ai_api_key_set, true)
-  assert.equal(JSON.stringify(saved).includes('test-secret'), false)
-  await post('/settings/save', { settings: { ai_model: 'changed-model' } })
   const reloaded = await get('/settings')
-  assert.equal(reloaded.ai_model, 'changed-model')
-  assert.equal(reloaded.ai_api_key_set, true)
-  assert.equal(JSON.stringify(await get('/export')).includes('test-secret'), false)
+  assert.equal(reloaded.unit, 'lb')
+  assert.equal(reloaded.rm_formula, 'brzycki')
 })
 
 test('exercises: replacement before workout → history preserved → replacement blocked during workout', async () => {

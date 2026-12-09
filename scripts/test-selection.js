@@ -8,17 +8,16 @@ export const NODE_TESTS = ['unit', 'integration', 'journeys'].flatMap(dir =>
 // Integration cases cross routes: keep these dependencies explicit and review them
 // when adding a test. Unclassified cases are always included for backend changes.
 const integrationDomains = {
-  ai: ['coach', 'settings'], api: ['security'], apiExports: ['coach'],
+  api: ['security'], apiExports: ['settings'],
   auditCorrections: ['programs', 'sessions', 'history', 'data', 'stats'],
   calendar: ['dashboard', 'history', 'programs'],
   catalogueAndEngineReview: ['exercises', 'equipment', 'programs', 'sessions'],
-  coachChatPersistence: ['coach'], coachHistoryApi: ['coach'], coachView: ['coach', 'settings'],
   codeAudit: ['programs', 'sessions', 'data', 'settings'],
   equipmentDraftSave: ['equipment', 'settings'], equipmentEnhancements: ['equipment', 'exercises'],
   equipmentProgramSelection: ['equipment', 'programs'], exerciseExclusion: ['exercises', 'programs'],
   exercises: ['exercises', 'equipment'], exportImport: ['data'], historyDeleteReset: ['history', 'sessions'],
   httpSecurity: ['security'], programAndHistoryReliability: ['programs', 'history'],
-  programCreationWeight: ['programs', 'equipment'], programPlanner: ['programs'],
+  programCreationWeight: ['programs', 'equipment'], programPlanner: ['programs', 'data'],
   programWeeklyProgress: ['programs', 'sessions', 'history'], programs: ['programs'],
   reliabilityStress: ['programs', 'sessions', 'history', 'data'], session: ['sessions'],
   sessionActualDate: ['sessions', 'history'], sessionAdjustment: ['sessions'], sessionReset: ['sessions', 'history'],

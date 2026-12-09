@@ -30,11 +30,9 @@ async (page) => {
   })
   try {
     await page.setViewportSize({width:390,height:844})
-    await check('Live home: shortcuts and creation through the coach', async()=>{
+    await check('Live home: shortcuts', async()=>{
       await go('#/')
       for(const name of ['Programmes','Calendrier','Historique']) assert(await page.getByRole('button',{name,exact:true}).count()===1,'Shortcut missing: '+name)
-      await page.getByRole('button',{name:'Créer un programme avec le coach IA',exact:true}).click()
-      await page.locator('.coach-view').waitFor()
     })
     await check('Live exercises: search and API filters',async()=>{
       await go('#/exercises')
@@ -98,16 +96,7 @@ async (page) => {
       assert(await page.getByRole('button',{name:'Effacer mon profil',exact:true}).isDisabled(),'Confirmation obligatoire absente')
       await page.keyboard.press('Escape')
     })
-    await check('Live coach: history and input without sending',async()=>{
-      await go('#/coach')
-      await page.getByRole('button',{name:'Historique des conversations',exact:true}).click()
-      await page.getByRole('dialog').waitFor()
-      await page.keyboard.press('Escape')
-      await page.locator('.coach-view__input').fill('Check\nwith multiple lines\nwithout sending')
-      await page.locator('.coach-view__input').dispatchEvent('input')
-      assert(await page.evaluate(()=>document.querySelector('.coach-view__input-area').getBoundingClientRect().bottom<=document.querySelector('.bottom-nav').getBoundingClientRect().top+1),'Input area obscured')
-    })
-    const routes=['#/','#/session','#/session/history','#/exercises','#/exercises/new','#/exercises/'+initial.exerciseId,'#/programs','#/programs/new','#/programs/generate','#/stats','#/stats/exercise/'+initial.exerciseId,'#/stats/bodyweight','#/calendar','#/equipment','#/settings','#/coach']
+    const routes=['#/','#/session','#/session/history','#/exercises','#/exercises/new','#/exercises/'+initial.exerciseId,'#/programs','#/programs/new','#/programs/generate','#/stats','#/stats/exercise/'+initial.exerciseId,'#/stats/bodyweight','#/calendar','#/equipment','#/settings']
     if(initial.customId)routes.push('#/exercises/'+initial.customId+'/edit')
     for(const language of ['fr','en']) {
       await page.evaluate(async language=>{const {i18n}=await import('/js/i18n.js');await i18n.setLocale(language);window.__store.settings.language=language},language)
@@ -117,7 +106,7 @@ async (page) => {
           await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme)
           for(const hash of routes){
             await go(hash)
-            layouts.push(await page.evaluate(()=>({hash:location.hash,width:innerWidth,theme:document.documentElement.dataset.theme,language:document.documentElement.lang,overflow:document.documentElement.scrollWidth>innerWidth,activeTabs:document.querySelectorAll('[aria-current="page"]').length,missingKeys:(document.querySelector('.view')?.innerText||'').match(/\b(?:settings|equipment|programs|stats|calendar|exercises|session|coach)\.[a-z_]+\b/g)})))
+            layouts.push(await page.evaluate(()=>({hash:location.hash,width:innerWidth,theme:document.documentElement.dataset.theme,language:document.documentElement.lang,overflow:document.documentElement.scrollWidth>innerWidth,activeTabs:document.querySelectorAll('[aria-current="page"]').length,missingKeys:(document.querySelector('.view')?.innerText||'').match(/\b(?:settings|equipment|programs|stats|calendar|exercises|session)\.[a-z_]+\b/g)})))
           }
         }
       }

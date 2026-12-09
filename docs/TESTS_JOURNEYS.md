@@ -21,7 +21,7 @@ npm run test:journeys
 
 Each process uses a `:memory:` database, configured before imports and explicitly checked.
 Each scenario resets its own data and sets up a test inventory. No ports are opened;
-the running server, user database and user backups are not used. No AI service or network
+the running server, user database and user backups are not used. No network
 access is required.
 
 ## Coverage

@@ -18,8 +18,6 @@ import { shouldDeload }             from '../services/deloadEngine.js'
 import { detectPlateau }            from '../services/plateauDetector.js'
 import { getExerciseForWeek }       from '../services/rotationEngine.js'
 import { suggestFirstTimeWithHistory } from '../services/firstTimeSuggestion.js'
-import { runAllSignalChecks }       from '../services/coachingAdvisor.js'
-import { generatePendingAdviceTexts } from '../services/adviceTextGenerator.js'
 import { scheduleWeeks }              from '../services/sessionScheduler.js'
 
 const router = express.Router()
@@ -235,7 +233,7 @@ router.post('/:id/start', (req, res) => {
       for (const row of db.prepare('SELECT template_exercise_id FROM session_exercise WHERE session_id=? AND template_exercise_id IS NOT NULL').all(session.id)) {
         synchronizeTemplateProgression(db,row.template_exercise_id)
       }
-      // ── Calculate coach adjustments (deterministic, read-only) ──
+      // ── Calculate workout adjustments (deterministic, read-only) ──
       const started = db.prepare('SELECT * FROM session WHERE id = ?').get(req.params.id)
       return { ...started, adjustments: computeSessionAdjustments(db,started) }
     })()
@@ -448,7 +446,7 @@ router.post('/:id/complete', (req, res) => {
 
     if (session.status !== 'in_progress') return res.status(409).json({ error: 'SESSION_NOT_IN_PROGRESS' })
 
-    const completion = db.transaction(() => {
+    const { deloadTriggered, deloadReason } = db.transaction(() => {
       // Calculate metrics
       const volumeRow = db.prepare(`
         SELECT COALESCE(SUM(sl.weight_kg * sl.reps), 0) as vol
@@ -608,24 +606,8 @@ router.post('/:id/complete', (req, res) => {
       }
       // ── end deload check ───────────────────────────────────────────
 
-      return {program,settings,deloadTriggered,deloadReason}
+      return { deloadTriggered, deloadReason }
     }).immediate()
-    const {program,settings,deloadTriggered,deloadReason}=completion
-
-    // ── Coaching signals (non-blocking) ───────────────────────────
-    try {
-      const newAdvice = runAllSignalChecks(db, settings)
-      if (newAdvice > 0) {
-        // Background LLM generation
-        generatePendingAdviceTexts(db).catch(e =>
-          console.warn('[advice] background generation:', e.message)
-        )
-      }
-    } catch (err) {
-      console.warn('[coaching] Signal error:', err.message)
-      // Non-blocking
-    }
-    // ── end coaching signals ──────────────────────────────────────────────
 
     autoBackup()
 

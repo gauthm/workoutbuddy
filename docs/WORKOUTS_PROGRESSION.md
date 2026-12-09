@@ -62,8 +62,7 @@ performance using the selected formula; formulas are explained in advanced setti
 ## Progression calculation
 
 Progression uses actual recorded performance. It adjusts load and repetition targets while
-maintaining continuity between exercises; reviews may suggest a lighter week. The AI Coach does
-not decide these changes. Finishing a session and saving progress form a single transaction: if
+maintaining continuity between exercises; reviews may suggest a lighter week. Finishing a session and saving progress form a single transaction: if
 calculation fails, the session remains in progress and can be finished again.
 
 The next load/repetition target is calculated when a session is finished, using confirmed

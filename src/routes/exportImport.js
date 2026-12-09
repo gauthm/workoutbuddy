@@ -7,6 +7,7 @@ import express   from 'express'
 import fs        from 'fs'
 import path      from 'path'
 import { getDb, getDbPath } from '../db/database.js'
+import { isRetiredSetting, readSettings } from '../db/settings.js'
 
 const router = express.Router()
 const db     = getDb()
@@ -43,19 +44,11 @@ router.get('/export', (req, res) => {
     const set_logs           = db.prepare('SELECT * FROM set_log').all()
     const body_weights       = db.prepare('SELECT * FROM body_weight').all()
     const personal_records   = db.prepare('SELECT * FROM personal_record').all()
-    const equipment_advice   = db.prepare('SELECT * FROM equipment_advice').all()
-    const coach_conversations = db.prepare('SELECT * FROM coach_conversation').all()
-    const coach_messages      = db.prepare('SELECT * FROM coach_message').all()
     const profile = db.prepare('SELECT * FROM user_profile WHERE id = 1').get()
     const user_profile = { ...profile, secondary_goals: JSON.parse(profile.secondary_goals) }
     const exercise_exclusions = db.prepare('SELECT id, is_excluded, exclusion_reason FROM exercise WHERE is_excluded = 1').all()
 
-    // Settings (without ai_api_key)
-    const settingsRows = db.prepare(
-      "SELECT key, value FROM settings WHERE key != 'ai_api_key'"
-    ).all()
-    const settings = {}
-    for (const r of settingsRows) settings[r.key] = JSON.parse(r.value)
+    const settings = readSettings(db)
 
     const payload = {
       version:     1,
@@ -78,9 +71,6 @@ router.get('/export', (req, res) => {
         set_logs,
         body_weights,
         personal_records,
-        equipment_advice,
-        coach_conversations,
-        coach_messages,
         user_profile,
         exercise_exclusions,
         settings,
@@ -125,14 +115,13 @@ router.post('/import', (req, res) => {
     const d = payload.data
     const required = ['exercises','equipment_items','programs','workout_templates',
       'template_exercises','progression_states','sessions','session_exercises',
-      'set_logs','body_weights','personal_records','equipment_advice']
+      'set_logs','body_weights','personal_records']
     if (required.some(key => !Array.isArray(d[key])) || !d.settings || typeof d.settings !== 'object' || Array.isArray(d.settings)) {
       return res.status(400).json({ error: 'INVALID_IMPORT_FORMAT', detail: message('import.incomplete_export') })
     }
-    for (const key of ['coach_conversations','coach_messages','exercise_exclusions','session_schedule_exclusions']) {
+    for (const key of ['exercise_exclusions','session_schedule_exclusions']) {
       if (d[key] !== undefined && !Array.isArray(d[key])) return res.status(400).json({ error: 'INVALID_IMPORT_FORMAT' })
     }
-    if ((d.coach_conversations === undefined) !== (d.coach_messages === undefined)) return res.status(400).json({ error: 'INVALID_IMPORT_FORMAT' })
     if (d.user_profile !== undefined && (!d.user_profile || typeof d.user_profile !== 'object' || Array.isArray(d.user_profile))) return res.status(400).json({ error: 'INVALID_IMPORT_FORMAT' })
     const customIds = new Set()
     if (d.programs.some(p=>!p || p.is_active !== undefined && !isBoolean(p.is_active)) ||
@@ -163,10 +152,6 @@ router.post('/import', (req, res) => {
 
     db.transaction(() => {
       // Clear in the correct order (FK-safe): personal_record references set_log
-      if (d.coach_conversations !== undefined) {
-        db.prepare('DELETE FROM coach_message').run()
-        db.prepare('DELETE FROM coach_conversation').run()
-      }
       db.prepare('DELETE FROM personal_record').run()
       db.prepare('DELETE FROM set_log').run()
       db.prepare('DELETE FROM session_exercise').run()
@@ -180,7 +165,6 @@ router.post('/import', (req, res) => {
       db.prepare('DELETE FROM program_weekly_review').run()
       db.prepare('DELETE FROM session_schedule_exclusion').run()
       db.prepare('DELETE FROM body_weight').run()
-      db.prepare('DELETE FROM equipment_advice').run()
       // Delete only custom exercises (keep built-ins)
       db.prepare('DELETE FROM exercise WHERE is_custom = 1').run()
 
@@ -422,64 +406,15 @@ router.post('/import', (req, res) => {
         counts.personal_records = d.personal_records.length
       }
 
-      // equipment_advice
-      if (Array.isArray(d.equipment_advice)) {
-        for (const ea of d.equipment_advice) {
-          db.prepare(`
-            INSERT INTO equipment_advice
-              (id, signal_type, exercise_id, muscle_group, movement_pattern,
-               signal_data, advice_text, status, dismissed_at, purchased_at,
-               last_generated_at, created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-          `).run(
-            ea.id, ea.signal_type, ea.exercise_id, ea.muscle_group, ea.movement_pattern,
-            ea.signal_data, ea.advice_text, ea.status, ea.dismissed_at, ea.purchased_at,
-            ea.last_generated_at, ea.created_at
-          )
-        }
-        counts.equipment_advice = d.equipment_advice.length
-      }
+      const settings = Object.entries(d.settings).filter(([key]) => !isRetiredSetting(key))
+      const saveSetting = db.prepare(`
+        INSERT INTO settings (key, value, updated_at)
+        VALUES (?, ?, datetime('now'))
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+      `)
+      for (const [key, value] of settings) saveSetting.run(key, JSON.stringify(value))
+      counts.settings = settings.length
 
-      // settings (without ai_api_key)
-      if (d.settings && typeof d.settings === 'object') {
-        const stmt = db.prepare(`
-          INSERT INTO settings (key, value, updated_at)
-          VALUES (?, ?, datetime('now'))
-          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-        `)
-        for (const [key, value] of Object.entries(d.settings)) {
-          if (key === 'ai_api_key') continue  // never import the API key
-          stmt.run(key, JSON.stringify(value))
-        }
-        counts.settings = Object.keys(d.settings).length
-      }
-
-      if (Array.isArray(d.coach_conversations)) {
-        const stmt = db.prepare(`
-          INSERT OR IGNORE INTO coach_conversation (id, title, is_active, created_at, updated_at)
-          VALUES (@id, @title, @is_active, @created_at, @updated_at)
-        `)
-        for (const c of d.coach_conversations) {
-          stmt.run({ is_active: 0, ...c })  // defaults when a field is missing
-          counts.coach_conversations = (counts.coach_conversations || 0) + 1
-        }
-        // Enforce the invariant: only one active conversation
-        const actives = db.prepare('SELECT id FROM coach_conversation WHERE is_active = 1 ORDER BY id DESC').all()
-        if (actives.length > 1) {
-          db.prepare('UPDATE coach_conversation SET is_active = 0 WHERE id != ?').run(actives[0].id)
-        }
-      }
-
-      if (Array.isArray(d.coach_messages)) {
-        const stmt = db.prepare(`
-          INSERT OR IGNORE INTO coach_message (id, conversation_id, role, content, created_at)
-          VALUES (@id, @conversation_id, @role, @content, @created_at)
-        `)
-        for (const m of d.coach_messages) {
-          stmt.run(m)
-          counts.coach_messages = (counts.coach_messages || 0) + 1
-        }
-      }
       mergeCatalogueAliases(db)
       counts.exercises=0
     })()
@@ -563,7 +498,6 @@ router.post('/reset-stats', (req, res) => {
       db.prepare('DELETE FROM session_schedule_exclusion').run()
       db.prepare('DELETE FROM exercise_progression').run()
       db.prepare('DELETE FROM body_weight').run()
-      db.prepare('DELETE FROM equipment_advice').run()
 
       // Reset progression states
       // (keep rows — they are linked to template_exercises)
@@ -589,7 +523,7 @@ router.post('/reset-stats', (req, res) => {
     res.json({
       message: message('data.history_reset'),
       cleared: ['sessions', 'set_logs', 'body_weights',
-                'personal_records', 'equipment_advice',
+                'personal_records',
                 'progression_states (reset to 0)'],
     })
   } catch (err) {
@@ -603,9 +537,19 @@ router.post('/reset-all', (req,res) => {
   try {
     createBackup(db,getDbPath(),{force:true})
     db.transaction(() => {
-      for (const table of ['personal_record','set_log','session_exercise','session','exercise_progression',
-        'progression_state','template_exercise','workout_template','program','equipment_item','body_weight',
-        'equipment_advice','coach_message','coach_conversation']) db.prepare(`DELETE FROM ${table}`).run()
+      db.exec(`
+        DELETE FROM personal_record;
+        DELETE FROM set_log;
+        DELETE FROM session_exercise;
+        DELETE FROM session;
+        DELETE FROM exercise_progression;
+        DELETE FROM progression_state;
+        DELETE FROM template_exercise;
+        DELETE FROM workout_template;
+        DELETE FROM program;
+        DELETE FROM equipment_item;
+        DELETE FROM body_weight;
+      `)
       db.prepare('DELETE FROM exercise WHERE is_custom=1').run()
       db.prepare('UPDATE exercise SET is_excluded=0,exclusion_reason=NULL').run()
       resetProfile(db)

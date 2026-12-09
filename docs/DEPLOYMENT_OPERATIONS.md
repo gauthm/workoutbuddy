@@ -222,7 +222,7 @@ Coverage of the current native server:
 DNF updates supported distribution/stream versions, not every upstream major release.
 Review OS and Node support lifecycles before their support ends; major migrations remain
 planned maintenance. The notification covers production software, not development tools
-in the source checkout or externally hosted AI services.
+in the source checkout.
 
 ### Manual updates
 

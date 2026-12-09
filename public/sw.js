@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workoutbuddy-v95'
+const CACHE_NAME = 'workoutbuddy-v96'
 
 // Assets to cache immediately during installation.
 // ⚠️ Every change to public/ requires a CACHE_NAME bump (vN → vN+1).
@@ -48,16 +48,11 @@ const PRECACHE_URLS = [
   '/js/components/equipment/EquipmentItemRow.js',
   '/js/components/equipment/EquipmentForm.js',
   '/js/components/calendar/CalendarView.js',
-  '/js/components/coach/AdviceCard.js',
-  '/js/components/coach/ChatMessage.js',
-  '/js/components/coach/CoachView.js',
-  '/js/components/coach/UserProfileCard.js',
   '/js/components/programs/ExerciseSelector.js',
   '/js/components/programs/ProgramCard.js',
   '/js/components/programs/ProgramDetailView.js',
   '/js/components/programs/ProgramGenerator.js',
   '/js/components/programs/ProgramListView.js',
-  '/js/components/session/AITooltip.js',
   '/js/components/session/ExerciseBlock.js',
   '/js/components/session/ExerciseHelp.js',
   '/js/components/session/RestTimer.js',
@@ -67,7 +62,6 @@ const PRECACHE_URLS = [
   '/js/components/session/SessionHistoryView.js',
   '/js/components/session/SessionTimer.js',
   '/js/components/session/SetRow.js',
-  '/js/components/settings/AIProviderForm.js',
   '/js/components/settings/EquipmentSettings.js',
   '/js/components/settings/equipmentCatalog.js',
   '/js/components/settings/ExportImport.js',

@@ -5,39 +5,22 @@ import assert from 'node:assert/strict'
 import Database from 'better-sqlite3'
 import { migrate } from '../../src/db/migrate.js'
 import { calculateAchievableLoads } from '../../src/services/equipmentCalc.js'
-import { forecastEquipmentLimit, runAllSignalChecks } from '../../src/services/coachingAdvisor.js'
 import { isEquipmentAvailable } from '../../src/services/rotationEngine.js'
 import { SIMPLE_CATEGORIES } from '../../public/js/components/equipment/inventoryCatalog.js'
 
 const calc=(items,requirements)=>calculateAchievableLoads(items,{equipment_required:requirements,is_unilateral:1})
-function fixture(category,max){
- const db=new Database(':memory:'); migrate(db)
- db.prepare(`INSERT INTO exercise(id,name_fr,name_en,category,movement_pattern,primary_muscles,equipment_required) VALUES ('fixture','Test','Test','strength','hinge','["glutes"]',?)`).run(JSON.stringify([category]))
- db.prepare(`INSERT INTO program(id,name,goal,level,days_per_week,progression_model,is_active) VALUES(1,'P','strength','beginner',3,'linear',1)`).run()
- db.prepare(`INSERT INTO workout_template(id,program_id,name) VALUES(1,1,'T')`).run()
- db.prepare(`INSERT INTO template_exercise(id,workout_template_id,exercise_id,target_reps_max) VALUES(1,1,'fixture',12)`).run()
- db.prepare(`INSERT INTO equipment_item(category,name,count,weight_kg,resistance_min_kg,resistance_max_kg) VALUES(?,'E',1,?,?,?)`).run(category,category==='kettlebell'?max:null,category==='resistance_band'?5:null,category==='resistance_band'?max:null)
- return db
-}
-function session(db,index,weight,sets=3){
- const date=`2026-10-${String(index).padStart(2,'0')}`
- db.prepare(`INSERT INTO session(id,program_id,name,scheduled_date,completed_at,status) VALUES(?,1,'S',?,?,'completed')`).run(index,date,date+' 10:00:00')
- db.prepare(`INSERT INTO session_exercise(id,session_id,exercise_id,template_exercise_id) VALUES(?,?,'fixture',1)`).run(index,index)
- for(let n=1;n<=sets;n++)db.prepare(`INSERT INTO set_log(session_exercise_id,set_number,weight_kg,reps,is_completed) VALUES(?,?,?,12,1)`).run(index,n,weight)
-}
-describe('Consistent inventory and equipment-limit forecasts',()=>{
+describe('Consistent inventory',()=>{
  it('automatic progression does not treat a band as a stack of plates',()=>{
   const result=computeNextState({current_weight_kg:10,consecutive_failures:0},[{reps:12,weight_kg:10}],{progression_model:'linear',target_sets:1,target_reps:12},null,[5,16],{resistance_is_approximate:true})
   assert.equal(result.current_weight_kg,10)
  })
- it('migration preserves existing inventory and advice',()=>{
+ it('migration preserves existing inventory',()=>{
   const db=new Database(':memory:');try{
    for(const name of fs.readdirSync('src/db/migrations').filter(n=>parseInt(n)<=6&&n.endsWith('.sql')).sort()) db.exec(fs.readFileSync('src/db/migrations/'+name,'utf8'))
    db.exec('CREATE TABLE IF NOT EXISTS schema_version(version INTEGER PRIMARY KEY,applied_at TEXT DEFAULT (datetime(\'now\'))); INSERT INTO schema_version(version) VALUES(1),(2),(3),(4),(5),(6)')
    db.prepare("INSERT INTO equipment_item(category,name,count,weight_kg) VALUES('kettlebell','Avant',2,16)").run()
-   db.prepare("INSERT INTO equipment_advice(signal_type,signal_data) VALUES('no_exercise_available','{}')").run()
-   const equipment=db.prepare('SELECT * FROM equipment_item').all(),advice=db.prepare('SELECT * FROM equipment_advice').all()
-   migrate(db);assert.deepEqual(db.prepare('SELECT * FROM equipment_item').all(),equipment);assert.deepEqual(db.prepare('SELECT * FROM equipment_advice').all(),advice)
+   const equipment=db.prepare('SELECT * FROM equipment_item').all()
+   migrate(db);assert.deepEqual(db.prepare('SELECT * FROM equipment_item').all(),equipment)
   }finally{db.close()}
  })
 
@@ -58,44 +41,5 @@ describe('Consistent inventory and equipment-limit forecasts',()=>{
  })
  it('every shared list entry has a category accepted by SQLite',()=>{
   const db=new Database(':memory:');try{migrate(db);for(const category of SIMPLE_CATEGORIES)db.prepare('INSERT INTO equipment_item(category,name) VALUES(?,?)').run(category,category)}finally{db.close()}
- })
- it('forecasts a nearby ceiling from three distinct workouts',()=>assert.equal(forecastEquipmentLimit({max_load_kg:20},[{weight_kg:12},{weight_kg:14},{weight_kg:16}]).estimated_sessions,2))
- it('no forecast without sufficient history or when regressing',()=>{
-  assert.equal(forecastEquipmentLimit({max_load_kg:20},[{weight_kg:16},{weight_kg:18}]),null)
-  assert.equal(forecastEquipmentLimit({max_load_kg:20},[{weight_kg:16},{weight_kg:14},{weight_kg:16}]),null)
- })
- it('no forecast for a plateau or distant ceiling',()=>{
-  assert.equal(forecastEquipmentLimit({max_load_kg:20},[{weight_kg:16},{weight_kg:16},{weight_kg:16}]),null)
-  assert.equal(forecastEquipmentLimit({max_load_kg:40},[{weight_kg:12},{weight_kg:14},{weight_kg:16}]),null)
- })
- it('does not promise a workout count for elastic resistance',()=>{
-  const result=forecastEquipmentLimit({max_load_kg:16,resistance_is_approximate:true},[{weight_kg:10},{weight_kg:12},{weight_kg:14}])
-  assert.equal(result.estimated_sessions,null);assert.equal(result.resistance_is_approximate,true)
- })
- for(const category of ['kettlebell','resistance_band']){
-  it(`coach forecasts the ${category} ceiling without duplicates`,()=>{
-   const db=fixture(category,20);try{
-    session(db,1,14);session(db,2,16);session(db,3,18)
-    runAllSignalChecks(db,{});runAllSignalChecks(db,{})
-    const advice=db.prepare("SELECT * FROM equipment_advice WHERE signal_type='equipment_limit_approaching'").all()
-    assert.equal(advice.length,1);const data=JSON.parse(advice[0].signal_data);assert.equal(data.max_load_kg,20)
-    assert.equal(data.resistance_is_approximate,category==='resistance_band')
-   }finally{db.close()}
-  })
-  it(`the ${category} ceiling requires three workouts, not three sets`,()=>{
-   const db=fixture(category,20);try{
-    session(db,1,20,4);runAllSignalChecks(db,{})
-    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM equipment_advice WHERE signal_type='max_load_reached'").get().n,0)
-    session(db,2,20);session(db,3,20);runAllSignalChecks(db,{})
-    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM equipment_advice WHERE signal_type='max_load_reached'").get().n,1)
-   }finally{db.close()}
-  })
- }
- it('new migrations preserve data and are idempotent',()=>{
-  const db=fixture('kettlebell',16);try{
-   session(db,1,16);session(db,2,16);session(db,3,16);runAllSignalChecks(db,{})
-   const inventory=db.prepare('SELECT * FROM equipment_item').all(),advice=db.prepare('SELECT * FROM equipment_advice').all()
-   migrate(db);assert.deepEqual(db.prepare('SELECT * FROM equipment_item').all(),inventory);assert.deepEqual(db.prepare('SELECT * FROM equipment_advice').all(),advice)
-  }finally{db.close()}
  })
 })

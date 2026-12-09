@@ -113,7 +113,7 @@ const BODYWEIGHT_REPS = {
 /**
  * Calculate suggested weight and reps for a first-time exercise.
  *
- * DETERMINISTIC algorithm — no LLM calls.
+ * The algorithm uses training history and available loads.
  *
  * @param {object} exercise      - { id, mechanic, equipment_required, is_unilateral }
  * @param {object} userProfile   - { weight_kg, fitness_level, primary_goal }

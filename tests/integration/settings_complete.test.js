@@ -4,6 +4,7 @@ import request from 'supertest'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { retiredSettings } from '../helpers/retired-coach.js'
 
 // Isolated DB (otherwise shared file DB → race with other test files)
 process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wb-t61-')), 'test.db')
@@ -24,13 +25,10 @@ describe('T6.1 — Complete Settings API', () => {
       const REQUIRED_KEYS = [
         'unit', 'rm_formula', 'default_rest_seconds', 'theme', 'language', 'keep_screen_awake',
         'network_host', 'network_port',
-        'ai_base_url', 'ai_model', 'ai_api_key_set',
         'progression_failure_threshold', 'progression_weight_reduction_pct',
         'plateau_detection_sessions',
         'deload_auto_enabled', 'deload_frequency_weeks',
         'deload_load_reduction_pct', 'deload_volume_reduction_pct', 'deload_min_sets',
-        'equipment_advice_cooldown_days', 'equipment_advice_max_load_sessions',
-        'equipment_advice_min_increment_pct', 'equipment_advice_plateau_sessions',
         'linear_increment_kg', 'linear_dumbbell_increment_kg',
         'bodyweight_display_days', 'timer_sound_enabled', 'timer_vibration_enabled',
         'show_rpe_field', 'show_rir_field', 'warmup_sets_count', 'auto_next_exercise',
@@ -38,11 +36,6 @@ describe('T6.1 — Complete Settings API', () => {
       for (const key of REQUIRED_KEYS) {
         assert.ok(key in res.body, `Missing key: ${key}`)
       }
-    })
-
-    it('NEVER returns ai_api_key', async () => {
-      const res = await request(app).get('/api/v1/settings')
-      assert.ok(!('ai_api_key' in res.body))
     })
 
     it('returns correct defaults', async () => {
@@ -107,19 +100,6 @@ describe('T6.1 — Complete Settings API', () => {
       assert.equal(res.status, 400)
     })
 
-    it('updates ai_api_key → returns ai_api_key_set=true without exposing the key', async () => {
-      const res = await request(app).put('/api/v1/settings').send({ ai_api_key: 'sk-test-xyz' })
-      assert.equal(res.status, 200)
-      assert.equal(res.body.ai_api_key_set, true)
-      assert.ok(!('ai_api_key' in res.body))
-    })
-
-    it('clears ai_api_key with empty string → ai_api_key_set=false', async () => {
-      const res = await request(app).put('/api/v1/settings').send({ ai_api_key: '' })
-      assert.equal(res.status, 200)
-      assert.equal(res.body.ai_api_key_set, false)
-    })
-
     it('network change → restart_required=true', async () => {
       const res = await request(app).put('/api/v1/settings').send({ network_port: 3001 })
       assert.equal(res.status, 200)
@@ -151,97 +131,21 @@ describe('T6.1 — Complete Settings API', () => {
     })
   })
 
-  // ── POST /settings/test-ai ─────────────────────────────────
-  describe('POST /settings/test-ai', () => {
-    it('without configured provider → 400', async () => {
-      await request(app).put('/api/v1/settings').send({ ai_base_url: '', ai_model: '' })
-      const res = await request(app).post('/api/v1/settings/test-ai')
-      assert.equal(res.status, 400)
-      assert.equal(res.body.success, false)
-    })
-  })
-
-  // ── GET /settings/ai-models ────────────────────────────────
-  describe('GET /settings/ai-models', () => {
-    it('without base_url → 400', async () => {
-      await request(app).put('/api/v1/settings').send({ ai_base_url: '' })
-      const res = await request(app).get('/api/v1/settings/ai-models')
-      assert.equal(res.status, 400)
-    })
-  })
-})
-
-describe('Coach draft settings and combined saving', () => {
-  it('tests and lists models from draft credentials without persisting them, preserving a saved key when omitted', async () => {
-    const { createServer } = await import('node:http')
-    const calls=[]
-    const provider=createServer(async(req,res)=>{
-      let body='';for await(const chunk of req)body+=chunk
-      calls.push({path:req.url,key:req.headers.authorization,body:body?JSON.parse(body):null})
-      if(req.url==='/v1/models'){
-        res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({data:[{id:'draft-model'}]}))
-      }else{
-        res.writeHead(200,{'Content-Type':'text/event-stream'})
-        res.end('data: {"choices":[{"delta":{"content":"OK"}}]}\n\ndata: [DONE]\n\n')
-      }
-    })
-    await new Promise(resolve=>provider.listen(0,'127.0.0.1',resolve))
-    try {
-      await request(app).put('/api/v1/settings').send({ai_base_url:'http://saved.invalid/v1',ai_model:'saved-model',ai_api_key:'saved-test-key'})
-      const db=getDb()
-      const snapshot=()=>db.prepare("SELECT * FROM settings WHERE key IN ('ai_base_url','ai_model','ai_api_key') ORDER BY key").all()
-      const before=snapshot()
-      const draft={ai_base_url:`http://127.0.0.1:${provider.address().port}/v1`,ai_model:'draft-model',ai_api_key:'draft-test-key'}
-      const tested=await request(app).post('/api/v1/settings/test-ai').send(draft)
-      assert.equal(tested.status,200)
-      assert.equal(tested.body.model,'draft-model')
-      assert.equal(calls[0].key,'Bearer draft-test-key')
-      assert.equal(calls[0].body.model,'draft-model')
-      const models=await request(app).post('/api/v1/settings/ai-models').send(draft)
-      assert.equal(models.status,200)
-      assert.equal(models.body.models[0].id,'draft-model')
-      assert.deepEqual(snapshot(),before)
-      const fallback=await request(app).post('/api/v1/settings/test-ai').send({ai_base_url:draft.ai_base_url,ai_model:draft.ai_model})
-      assert.equal(fallback.status,200)
-      assert.equal(calls.at(-1).key,'Bearer saved-test-key')
-      assert.deepEqual(snapshot(),before)
-      const stored=await request(app).put('/api/v1/settings').send(draft)
-      assert.equal(stored.status,200)
-      assert.equal(stored.body.ai_api_key_set,true)
-      assert.equal(stored.body.ai_api_key,undefined)
-      assert.equal(JSON.parse(db.prepare("SELECT value FROM settings WHERE key='ai_api_key'").get().value),'draft-test-key')
-      await request(app).put('/api/v1/settings').send({ai_base_url:draft.ai_base_url,ai_model:'another-model'})
-      assert.equal(JSON.parse(db.prepare("SELECT value FROM settings WHERE key='ai_api_key'").get().value),'draft-test-key')
-    } finally {provider.closeAllConnections();await new Promise(resolve=>provider.close(resolve))}
-  })
-  it('rejects malformed drafts',async()=>{
-    for(const endpoint of ['test-ai','ai-models']){
-      for(const input of [{ai_model:5},{unexpected:'value'},[]]){
-        const result=await request(app).post('/api/v1/settings/'+endpoint).send(input)
-        assert.equal(result.status,400)
-        assert.equal(result.body.error,'INVALID_AI_SETTINGS')
-      }
-    }
-  })
 })
 
 describe('Atomic settings-page save',()=>{
- it('saves general, coach and personal identity together, redacts the key and preserves unrelated data',async()=>{
+ it('saves general preferences and personal identity together and preserves unrelated data',async()=>{
   const db=getDb()
   db.prepare("UPDATE user_profile SET injury_notes='Preserve',fitness_level='intermediate',date_of_birth='1991-03-05' WHERE id=1").run()
-  const result=await request(app).post('/api/v1/settings/save').send({settings:{unit:'lb',rm_formula:'brzycki',ai_base_url:'http://example.test/v1',ai_model:'model',ai_api_key:'atomic-fake-key'},profile:{display_name:'Alex',sex:'female'}})
+  const result=await request(app).post('/api/v1/settings/save').send({settings:{unit:'lb',rm_formula:'brzycki'},profile:{display_name:'Alex',sex:'female'}})
   assert.equal(result.status,200)
   assert.equal(result.body.settings.unit,'lb')
   assert.equal(result.body.settings.rm_formula,'brzycki')
-  assert.equal(result.body.settings.ai_api_key,undefined)
-  assert.equal(result.body.settings.ai_api_key_set,true)
   assert.deepEqual(result.body.profile,{display_name:'Alex',sex:'female',date_of_birth:'1991-03-05'})
   assert.equal(result.body.restart_required,false)
   const identity=db.prepare('SELECT * FROM user_profile WHERE id=1').get()
   assert.equal(identity.injury_notes,'Preserve')
   assert.equal(identity.fitness_level,'intermediate')
-  await request(app).post('/api/v1/settings/save').send({settings:{ai_model:'other-model',network_port:3001}})
-  assert.equal(JSON.parse(db.prepare("SELECT value FROM settings WHERE key='ai_api_key'").get().value),'atomic-fake-key')
   const network=await request(app).post('/api/v1/settings/save').send({settings:{network_host:'0.0.0.0'}})
   assert.equal(network.body.restart_required,true)
  })
@@ -261,4 +165,40 @@ describe('Atomic settings-page save',()=>{
    assert.deepEqual(snapshot(),before)
   }
  })
+})
+
+describe('Retired coach API', () => {
+  const routes = {
+    get: ['/ai/conversations', '/ai/conversations/1/messages', '/ai/advice', '/settings/ai-models'],
+    post: [
+      '/ai/conversations', '/ai/chat', '/ai/apply-action', '/ai/apply-actions',
+      '/ai/advice/1/dismiss', '/ai/advice/1/purchased', '/ai/generate-equipment-advice',
+      '/settings/test-ai', '/settings/ai-models',
+    ],
+    patch: ['/ai/conversations/1'],
+    delete: ['/ai/conversations/1'],
+  }
+
+  it('returns the standard JSON 404 for former coach and provider endpoints', async () => {
+    for (const [method, paths] of Object.entries(routes)) {
+      for (const path of paths) {
+        const res = await request(app)[method]('/api/v1' + path)
+        assert.equal(res.status, 404, `${method} ${path}`)
+        assert.deepEqual(res.body, { error: 'NOT_FOUND' })
+      }
+    }
+  })
+
+  it('rejects retired settings through both write paths and omits them from reads', async () => {
+    const stored = getDb().prepare('SELECT value FROM settings WHERE key = ?')
+    for (const [key, value] of Object.entries(retiredSettings)) {
+      const patch = { [key]: value }
+      assert.equal((await request(app).put('/api/v1/settings').send(patch)).status, 400, key)
+      assert.equal((await request(app).post('/api/v1/settings/save').send({ settings: patch })).status, 400, key)
+      assert.equal(stored.get(key), undefined, key)
+    }
+    const res = await request(app).get('/api/v1/settings')
+    assert.equal(res.status, 200)
+    for (const key of Object.keys(retiredSettings)) assert.equal(Object.hasOwn(res.body, key), false, key)
+  })
 })

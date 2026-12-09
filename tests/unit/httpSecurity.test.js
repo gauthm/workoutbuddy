@@ -35,22 +35,12 @@ test('per-IP limit: 429 response, Retry-After, expiry and bounded memory',()=>{
  time=1000;assert.equal(invoke(limit,{ip:'overflow'}).passed,true)
  assert.equal(invoke(limit).passed,true)
 })
-test('AI: at most two concurrent requests, released once after completion or disconnect',()=>{
- const gate=expensiveRequests(),request={path:'/ai/chat'}
- const one=invoke(gate,request),two=invoke(gate,request)
- assert.equal(one.passed,true);assert.equal(two.passed,true)
- assert.equal(invoke(gate,request).res.body.error,'AI_BUSY')
- one.res.emit('finish');one.res.emit('close')
- const three=invoke(gate,request);assert.equal(three.passed,true)
- assert.equal(invoke(gate,request).res.body.error,'AI_BUSY')
- two.res.emit('close');assert.equal(invoke(gate,request).passed,true)
-})
-test('expensive limits cover trailing-slash paths and GET model calls',()=>{
+test('data and program limits cover case and trailing-slash variants',()=>{
  const gate=expensiveRequests()
- for(let i=0;i<12;i++){const r=invoke(gate,{path:'/settings/ai-models/',method:'GET'});assert.equal(r.passed,true);r.res.emit('finish')}
- assert.equal(invoke(gate,{path:'/SETTINGS/TEST-AI/'}).res.body.error,'RATE_LIMITED')
+ for(let i=0;i<60;i++)assert.equal(invoke(gate,{path:'/programs/preview'}).passed,true)
+ assert.equal(invoke(gate,{path:'/PROGRAMS/GENERATE/'}).res.body.error,'RATE_LIMITED')
  for(let i=0;i<30;i++){const r=invoke(gate,{path:'/import'});assert.equal(r.passed,true);r.res.emit('finish')}
- assert.equal(invoke(gate,{path:'/backup'}).res.body.error,'RATE_LIMITED')
+ assert.equal(invoke(gate,{path:'/BACKUP/'}).res.body.error,'RATE_LIMITED')
  assert.equal(invoke(gate,{path:'/sessions/12/complete'}).passed,true)
 })
 

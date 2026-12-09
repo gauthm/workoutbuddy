@@ -70,17 +70,6 @@ portrait/landscape, safe areas, six weeks, persistent selection and month/year c
 return to today, no program, completed week, all statuses, multiple-session pagination;
 exact labels for all five goals in French and English.
 
-### `coach.spec.js`
-
-Resizable input, desktop Enter to send, Shift+Enter and mobile Enter for a newline,
-keyboard composition and narrow desktop window, animated thinking and reduced motion,
-no avatars; navigation before and during a response, off-screen completion, no duplicates,
-immediate tracking of long chunks and resizes, persistence and return to bottom after
-navigation/reload; keyboard resize/pan preserves reading position, document scrolling is locked
-inside chat and restored after leaving, including actual emulated touch gestures; history sheets
-cover navigation with the final row reachable and track the panned keyboard viewport without
-applying its offset twice; real API with a disposable local SSE provider.
-
 ### `programs.spec.js`
 
 Questionnaire, preview, activation, unlimited duration, valid/invalid days, compatible
@@ -131,7 +120,7 @@ decoded by the browser on desktop and mobile.
 ### `security.spec.js`
 
 Pinch/double tap without zoom, real touch scrolling preserved, compact fields at 16 px;
-CSP, workouts and charts under protection, foreign origins, mandatory JSON, AI limit,
+CSP, workouts and charts under protection, foreign origins, mandatory JSON,
 in-progress/interrupted import, service worker and browser/iPhone icon decoding.
 
 ### `stats.spec.js`
@@ -215,13 +204,12 @@ to find actions, screenshots and requests for a failure.
 This suite covers functional journeys in Chrome with an emulated mobile viewport. It
 does not validate Safari/Firefox, physical phones, load performance or every possible error.
 Keyboard regression cases simulate visual-viewport resize/pan events to check navigation visibility
-and Coach composer placement on desktop and mobile, reading-position preservation and scroll
-containment; they do not open a real system keyboard.
+on desktop and mobile. They do not open a real system keyboard.
 The service worker is blocked by default so tests query the tested version's files and server.
 
 Security and update cases explicitly allow it: installation, reload under CSP, publication
 of a complete version, asset failure/authentication redirect and offline navigation.
 Release tests copy `public/` to their temporary directory before modification; they never
-modify the shared repository or deployed files. No external AI service is used.
+modify the shared repository or deployed files.
 
 Unit/API tests remain necessary for detailed exploration of engine rules.

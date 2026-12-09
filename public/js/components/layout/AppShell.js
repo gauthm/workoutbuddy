@@ -22,7 +22,6 @@ import CalendarView         from '../calendar/CalendarView.js'
 import BodyWeightView       from '../stats/BodyWeightView.js'
 import StatsDashboardView   from '../stats/StatsDashboardView.js'
 import ExerciseProgressView from '../stats/ExerciseProgressView.js'
-import CoachView            from '../coach/CoachView.js'
 import SettingsView         from '../settings/SettingsView.js'
 
 // Placeholder for views not yet implemented
@@ -50,7 +49,6 @@ const VIEW_MAP = {
   StatsDashboardView,
   ExerciseProgressView,
   BodyWeightView,
-  CoachView,
   SettingsView,
 }
 
@@ -76,13 +74,11 @@ export default {
 
   template: `
     <div class="app-shell">
-      <KeepAlive include="CoachView">
-        <component
-          :is="currentView"
-          :key="router.currentRoute.name + (router.currentRoute.name === 'ExerciseListView' ? '' : JSON.stringify(router.currentRoute.params))"
-          v-bind="router.currentRoute.params"
-        />
-      </KeepAlive>
+      <component
+        :is="currentView"
+        :key="router.currentRoute.name + (router.currentRoute.name === 'ExerciseListView' ? '' : JSON.stringify(router.currentRoute.params))"
+        v-bind="router.currentRoute.params"
+      />
       <AppUpdateBanner />
       <BottomNav v-if="showNav" />
       <Toast v-if="store.toast" :toast="store.toast" @dismiss="store.dismissToast()" />

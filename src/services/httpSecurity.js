@@ -94,33 +94,29 @@ export function rateLimit({limit, windowMs = 60_000, maxEntries = 4096, now = Da
 }
 
 export function expensiveRequests() {
-  const ai = rateLimit({limit: 12}), data = rateLimit({limit: 30}), programs = rateLimit({limit: 60})
-  let aiInFlight = 0, importsInFlight = 0
+  const data = rateLimit({limit: 30}), programs = rateLimit({limit: 60})
+  let importInFlight = false
   return (req, res, next) => {
+    if (req.method !== 'POST') return next()
     const path = req.path.toLowerCase().replace(/\/+$/, '')
-    const isAi = ['/ai/chat', '/ai/generate-equipment-advice', '/settings/test-ai', '/settings/ai-models'].includes(path)
-    const isImport = req.method === 'POST' && path === '/import'
-    const limiter = isAi ? ai : req.method === 'POST' && ['/import', '/backup', '/reset-all', '/reset-stats'].includes(path) ? data
-      : req.method === 'POST' && ['/programs/generate', '/programs/preview'].includes(path) ? programs : null
-    const proceed = () => {
-      if (!isAi && !isImport) return next()
-      if (isAi ? aiInFlight >= 2 : importsInFlight >= 1) {
+    if (['/programs/generate', '/programs/preview'].includes(path)) return programs(req, res, next)
+    if (['/backup', '/reset-all', '/reset-stats'].includes(path)) return data(req, res, next)
+    if (path !== '/import') return next()
+
+    return data(req, res, () => {
+      if (importInFlight) {
         res.set('Retry-After', '5')
-        return res.status(429).json({error: isAi ? 'AI_BUSY' : 'IMPORT_BUSY'})
+        return res.status(429).json({error: 'IMPORT_BUSY'})
       }
-      if (isAi) aiInFlight++
-      else importsInFlight++
-      let released = false
+      importInFlight = true
       const release = () => {
-        if (released) return
-        released = true
-        if (isAi) aiInFlight--
-        else importsInFlight--
+        res.removeListener('finish', release)
+        res.removeListener('close', release)
+        importInFlight = false
       }
-      res.once('finish', release); res.once('close', release)
+      res.once('finish', release)
+      res.once('close', release)
       next()
-    }
-    if (limiter) limiter(req, res, proceed)
-    else next()
+    })
   }
 }

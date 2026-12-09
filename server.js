@@ -14,7 +14,6 @@ import statsRouter from './src/routes/stats.js'
 import bodyweightRouter from './src/routes/bodyweight.js'
 import settingsRouter from './src/routes/settings.js'
 import userProfileRouter from './src/routes/userProfile.js'
-import aiRouter from './src/routes/ai.js'
 import exportImportRouter from './src/routes/exportImport.js'
 import { scheduleWeeks } from './src/services/sessionScheduler.js'
 import { securityConfig, securityHeaders, sameOriginApi, rateLimit, expensiveRequests } from './src/services/httpSecurity.js'
@@ -49,7 +48,6 @@ app.use('/api/v1', setsRouter)
 app.use('/api/v1/stats',       statsRouter)
 app.use('/api/v1/bodyweight',  bodyweightRouter)
 app.use('/api/v1/user-profile', userProfileRouter)
-app.use('/api/v1/ai', aiRouter)
 app.use('/api/v1', exportImportRouter)
 
 // ── SPA fallback ──────────────────────────────────────────────
@@ -83,7 +81,7 @@ function shutdown() {
   if (!httpServer) return finish()
   httpServer.close(finish)
   httpServer.closeIdleConnections()
-  // Bound long-lived AI streams while allowing ordinary requests to finish.
+  // Allow active requests to finish before enforcing the shutdown deadline.
   setTimeout(() => { httpServer.closeAllConnections() }, 25_000).unref()
 }
 

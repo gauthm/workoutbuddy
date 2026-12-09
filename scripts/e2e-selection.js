@@ -1,8 +1,6 @@
 // A shared dependency or an unknown source file triggers the complete suite.
-export const SUITES=['programs','sessions','history','equipment','settings','data','exercises','stats','motion','security','updates','theme','dashboard','coach']
+export const SUITES=['programs','sessions','history','equipment','settings','data','exercises','stats','motion','security','updates','theme','dashboard']
 const rules=[
- [/^public\/js\/components\/coach\//,['coach']],
- [/^src\/routes\/ai\.js$|^src\/services\/(?:aiProvider|aiActions|coachChat|chatHistory|systemPromptBuilder)/,['coach','settings']],
  [/^public\/js\/views\/DashboardView\.js$/,['dashboard']],
  [/^public\/js\/utils\/screenWakeLock\.js$/,['settings']],
  [/^public\/js\/components\/exercises\/(?:ExerciseMotion|ExerciseDetailView)\.js$/,['exercises','sessions','motion']],

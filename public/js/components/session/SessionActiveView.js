@@ -156,7 +156,7 @@ export default {
     }
 
     onMounted(() => {
-      // Coach adjustments come from POST /sessions/:id/start (store, not persisted)
+      // Session adjustments come from POST /sessions/:id/start (store, not persisted)
       state.adjustments = store.pendingAdjustments || []
       store.clearPendingAdjustments()
       load()

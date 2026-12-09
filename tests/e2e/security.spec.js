@@ -104,7 +104,7 @@ test('active CSP: Vue interface, full workout, progression and statistics work',
  expect(response.headers()['x-powered-by']).toBeUndefined()
 })
 
-test('real HTTP: foreign origin rejected without changes, mandatory JSON, AI limit and no-store',async({request,app})=>{
+test('real HTTP: foreign origin rejected without changes, mandatory JSON, program limit and no-store',async({request,app})=>{
  const before=await get(request,'/settings')
  const forbidden=await request.put('/api/v1/settings',{headers:{Origin:'https://attacker.example'},data:{theme:'light'}})
  expect(forbidden.status()).toBe(403)
@@ -113,11 +113,11 @@ test('real HTTP: foreign origin rejected without changes, mandatory JSON, AI lim
  expect(same.status()).toBe(200);expect(same.headers()['cache-control']).toBe('no-store')
  const form=await request.post('/api/v1/settings/save',{form:{theme:'light'}})
  expect(form.status()).toBe(415)
- for(let i=0;i<12;i++){
-  const attempt=await request.post('/api/v1/settings/test-ai',{data:{}})
+ for(let i=0;i<60;i++){
+  const attempt=await request.post('/api/v1/programs/preview',{data:{}})
   expect(attempt.status()).toBe(400)
  }
- const limited=await request.post('/api/v1/SETTINGS/test-ai/',{data:{},headers:{'X-Forwarded-For':'198.51.100.1'}})
+ const limited=await request.post('/api/v1/PROGRAMS/GENERATE/',{data:{},headers:{'X-Forwarded-For':'198.51.100.1'}})
  expect(limited.status()).toBe(429);expect((await limited.json()).error).toBe('RATE_LIMITED')
  expect(Number(limited.headers()['retry-after'])).toBeGreaterThan(0)
  // Limiting an expensive endpoint never blocks saving a workout or reading settings.
@@ -193,7 +193,7 @@ for(const locale of ['fr-FR','en-US']){
  })
 }
 
-test('keyboard viewport: navigation stays hidden through scrolling and chat keeps its composer visible',async({page},info)=>{
+test('keyboard viewport: navigation stays hidden through scrolling',async({page},info)=>{
  // Desktop automation has no OS keyboard: reproduce its visual-viewport events explicitly.
  await page.addInitScript(()=>{
   const viewport=window.visualViewport
@@ -208,7 +208,7 @@ test('keyboard viewport: navigation stays hidden through scrolling and chat keep
   }
  })
  const mobile=info.project.name==='mobile'
- for(const route of ['/exercises','/exercises/material','/session/history','/coach']){
+ for(const route of ['/exercises','/exercises/material','/session/history']){
   await page.goto('/#'+route)
   const nav=page.locator('.bottom-nav')
   await expect(nav).toBeVisible()
@@ -224,21 +224,10 @@ test('keyboard viewport: navigation stays hidden through scrolling and chat keep
   await expect(nav).toBeHidden()
   await page.evaluate(()=>{window.scrollTo(0,500);window.setKeyboardViewport(innerHeight-320,80)})
   await expect(nav).toBeHidden()
-  if(route==='/coach'){
-   const box=await page.locator('.coach-view__input-area').boundingBox()
-   expect(Math.round(box.y+box.height)).toBe(page.viewportSize().height-320+80)
-   await expect(input).toBeVisible()
-   await input.fill('Keyboard test')
-   await page.screenshot({path:info.outputPath('coach-keyboard.png')})
-  }
   // Blurring during dismissal must not briefly reveal the nav above a closing keyboard.
   await input.evaluate(el=>el.blur())
   await expect(nav).toBeHidden()
   await page.evaluate(()=>window.setKeyboardViewport(innerHeight))
   await expect(nav).toBeVisible()
-  if(route==='/coach'){
-   const composer=await page.locator('.coach-view__input-area').boundingBox()
-   expect(Math.round(composer.y+composer.height)).toBe(Math.round((await nav.boundingBox()).y))
-  }
  }
 })

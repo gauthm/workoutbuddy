@@ -28,11 +28,7 @@ compact fields use at least 16 px to prevent Safari input zoom. Browser or syste
 settings can still override these rules.
 
 When the on-screen keyboard opens, bottom navigation and the floating rest timer stay hidden
-through scrolling on every page. They return when the keyboard closes. The AI Coach fits the
-visible viewport so its message field remains directly above the keyboard, including when Safari
-pans the page. The chat locks document scrolling while displayed; the message list scrolls
-independently without dragging the page at its boundaries. Keyboard resizing preserves the reading
-position when browsing older messages. Focusing a field with a hardware keyboard leaves navigation visible.
+through scrolling on every page. They return when the keyboard closes. Focusing a field with a hardware keyboard leaves navigation visible.
 
 Dialog sheets also fit the visible area above the keyboard, including after rotation or viewport
 panning. Long forms scroll inside the sheet so their Save and Cancel buttons remain reachable.
@@ -41,8 +37,7 @@ panning. Long forms scroll inside the sheet so their Save and Cancel buttons rem
 
 Over HTTPS, Safari and the home-screen app check for new versions on opening, on returning to the
 foreground, and every five minutes during use. A complete release loads automatically on a
-read-only screen. A single banner offers **Save and update** for settings (including profile and AI
-configuration) and equipment inventory. It saves through the screen's usual validation, then reloads
+read-only screen. A single banner offers **Save and update** for settings (including the profile) and equipment inventory. It saves through the screen's usual validation, then reloads
 only after success. A failed save keeps the draft and offers a retry. Open dialogs hide the banner.
 Other data-entry screens and active workouts wait until the user saves and returns to a read-only
 screen; the update never validates a workout set or submits a questionnaire on the user's behalf.

@@ -6,7 +6,6 @@ import PageHeader       from '../layout/PageHeader.js'
 import LoadingSpinner   from '../common/LoadingSpinner.js'
 import ErrorBanner      from '../common/ErrorBanner.js'
 import SettingsSection  from './SettingsSection.js'
-import AIProviderForm   from './AIProviderForm.js'
 import ExportImport     from './ExportImport.js'
 import ProfileSettings  from './ProfileSettings.js'
 import ConfirmModal from '../common/ConfirmModal.js'
@@ -15,11 +14,11 @@ export default {
   name: 'SettingsView',
   components: {
     PageHeader, LoadingSpinner, ErrorBanner,
-    SettingsSection, AIProviderForm, ExportImport, ProfileSettings, ConfirmModal,
+    SettingsSection, ExportImport, ProfileSettings, ConfirmModal,
   },
 
   setup() {
-    const store = inject('store'), profile = ref(null), ai = ref(null)
+    const store = inject('store'), profile = ref(null)
     const canLogout = ref(authentication.logoutAvailable), showLogout = ref(false)
 
     const state = reactive({
@@ -47,8 +46,8 @@ export default {
     }
 
     const settingChanges = computed(() => Object.fromEntries(Object.entries(state.settings || {}).filter(([key,value]) => JSON.stringify(value) !== JSON.stringify(state.baseline[key]))))
-    const dirty = computed(() => Object.keys(settingChanges.value).length > 0 || !!profile.value?.dirty || !!ai.value?.dirty)
-    const busy = computed(() => state.saving || state.loggingOut || !!ai.value?.busy)
+    const dirty = computed(() => Object.keys(settingChanges.value).length > 0 || !!profile.value?.dirty)
+    const busy = computed(() => state.saving || state.loggingOut)
     function logout() {
       if (busy.value || store.pendingRequests > 0) return
       state.loggingOut = true
@@ -58,12 +57,10 @@ export default {
     function discard() {
       state.settings = JSON.parse(JSON.stringify(state.baseline))
       profile.value?.reset()
-      ai.value?.reset()
     }
     async function saveAll() {
       if (!dirty.value || busy.value) return
-      if (ai.value?.dirty && !ai.value.valid) { store.showToast(t('settings.ai_fields_required'), 'error'); return }
-      const body = { settings: { ...settingChanges.value, ...(ai.value?.getPatch() || {}) } }
+      const body = { settings: settingChanges.value }
       if (profile.value?.dirty) body.profile = profile.value.getDraft()
       state.saving = true
       try {
@@ -71,7 +68,6 @@ export default {
         state.settings = JSON.parse(JSON.stringify(result.settings))
         state.baseline = JSON.parse(JSON.stringify(result.settings))
         store.setSettings(result.settings)
-        ai.value?.acceptSaved(result.settings)
         if (body.profile) profile.value?.acceptSaved(result.profile)
         if (result.restart_required) state.networkChanged = true
         document.documentElement.setAttribute('data-theme', result.settings.theme)
@@ -90,7 +86,7 @@ export default {
       },
     })
     onMounted(load)
-    return { state, store, profile, ai, dirty, busy, canLogout, showLogout, logout, load, updateSetting, saveAll, discard, t }
+    return { state, store, profile, dirty, busy, canLogout, showLogout, logout, load, updateSetting, saveAll, discard, t }
   },
 
   template: `
@@ -175,16 +171,6 @@ export default {
                 :checked="state.settings.timer_vibration_enabled"
                 @change="updateSetting('timer_vibration_enabled', $event.target.checked)" />
             </div>
-          </SettingsSection>
-
-
-
-          <!-- ⑥ AI Coach ─────────────────────────────────── -->
-          <SettingsSection :title="t('settings.section_ai')">
-            <p class="settings-notice">{{ t('settings.advisor_optional') }}</p>
-            <AIProviderForm ref="ai"
-              :current-settings="state.settings"
-            />
           </SettingsSection>
 
           <SettingsSection :title="t('settings.section_advanced')">

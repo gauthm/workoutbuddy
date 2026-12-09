@@ -21,7 +21,6 @@ const ROUTE_DEFS = [
   { re: /^#\/stats\/exercise\/([^/]+)$/,   name: 'ExerciseProgressView',  params: ['id'] },
   { re: /^#\/stats\/bodyweight$/,          name: 'BodyWeightView',        params: [] },
   { re: /^#\/stats$/,                      name: 'StatsDashboardView',    params: [] },
-  { re: /^#\/coach$/,                      name: 'CoachView',             params: [] },
   { re: /^#\/settings$/,                   name: 'SettingsView',          params: [] },
 ]
 

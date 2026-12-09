@@ -4,6 +4,7 @@ import request from 'supertest'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { retiredSettings, retiredExportFields } from '../helpers/retired-coach.js'
 
 // Isolated DB (otherwise shared file DB → race with other test files)
 process.env.DB_PATH = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wb-t63-')), 'test.db')
@@ -28,7 +29,7 @@ describe('T6.3 — Export / Import', () => {
     const REQUIRED_TABLES = [
       'exercises','equipment_items','programs','workout_templates',
       'template_exercises','progression_states','sessions','session_exercises',
-      'set_logs','body_weights','personal_records','equipment_advice','settings',
+      'set_logs','body_weights','personal_records','settings',
     ]
     for (const table of REQUIRED_TABLES) {
       assert.ok(table in res.body.data, `Missing field in data: ${table}`)
@@ -44,9 +45,20 @@ describe('T6.3 — Export / Import', () => {
     }
   })
 
-  it("GET /export does not export ai_api_key", async () => {
-    const res = await request(app).get('/api/v1/export')
-    assert.ok(!('ai_api_key' in (res.body.data.settings || {})))
+  it('exports v1 without retired fields, including any stale settings rows', async () => {
+    const db = getDb()
+    const insert = db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
+    const remove = db.prepare('DELETE FROM settings WHERE key = ?')
+    for (const [key, value] of Object.entries(retiredSettings)) insert.run(key, JSON.stringify(value))
+    try {
+      const res = await request(app).get('/api/v1/export')
+      assert.equal(res.status, 200)
+      assert.equal(res.body.version, 1)
+      for (const key of Object.keys(retiredSettings)) assert.equal(Object.hasOwn(res.body.data.settings, key), false, key)
+      for (const field of Object.keys(retiredExportFields)) assert.equal(Object.hasOwn(res.body.data, field), false, field)
+    } finally {
+      for (const key of Object.keys(retiredSettings)) remove.run(key)
+    }
   })
 
   it('POST /import with valid empty payload → 200 with counts', async () => {
@@ -59,7 +71,7 @@ describe('T6.3 — Export / Import', () => {
         workout_templates: [], template_exercises: [],
         progression_states: [], sessions: [], session_exercises: [],
         set_logs: [], body_weights: [], personal_records: [],
-        equipment_advice: [], settings: {},
+        settings: {},
       }
     }
     const res = await request(app).post('/api/v1/import').send(payload)

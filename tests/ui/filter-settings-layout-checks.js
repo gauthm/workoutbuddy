@@ -9,7 +9,6 @@ async page => {
     await page.goto('http://workoutbuddy.test/#/settings')
     await page.getByRole('button',{name:'Réglages avancés',exact:true}).waitFor()
     assert(await page.getByRole('button',{name:'Données',exact:true}).count()===0,'Data section still at top level')
-    assert(await page.getByRole('button',{name:'Coach IA',exact:true}).count()===2,'AI Coach missing from settings or navigation')
     await page.getByRole('button',{name:'Mon profil',exact:true}).click()
     assert(await page.getByRole('button',{name:'Réinitialiser mon profil',exact:true}).count()===0,'Profile reset still displayed')
     const advanced=page.locator('.settings-section').filter({has:page.getByRole('button',{name:'Réglages avancés',exact:true})})

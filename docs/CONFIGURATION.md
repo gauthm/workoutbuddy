@@ -15,8 +15,7 @@ an `.env` file at the root, using [.env.example](../.env.example) as a reference
 | `TRUST_PROXY` | disabled | `loopback` only when the proxy is local, protected and rewrites forwarded headers |
 
 If `HOST` or `PORT` is defined in `.env`, changing the corresponding setting in the interface
-does not override that variable. Restart the server after a network change. Configure the
-AI Coach key in the application.
+does not override that variable. Restart the server after a network change.
 
 ### HTTP protections and hosting
 
@@ -42,9 +41,8 @@ forcing HTTPS on an HTTP LAN.
 ### Request limits
 
 Per-IP, per-minute limits: 600 API calls; within this total, 60 program creations/previews,
-30 imports/backups/resets and 12 AI calls (chat, connection, models, advice). At most two
-AI calls and one import can be in progress for the single-user instance; the import slot
-is reserved before reading the large request body.
+and 30 imports/backups/resets. The single import slot is reserved before reading the large
+request body.
 
 A 429 response includes `Retry-After`; limits use bounded memory and reset on restart.
 JSON bodies are limited to 100 KB, except imports at 20 MB; compressed bodies are rejected.

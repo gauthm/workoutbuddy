@@ -61,11 +61,5 @@ Both photos of an exercise are also decoded behind real TLS, CSP, and MFA. No te
 certificate is added to the system; the disposable browser accepts only this test with
 its own local authority and `.test` names resolved on loopback.
 
-### AI Coach streams
-
-AI streams are authenticated when opened and limited to 30 seconds on the provider side;
-logout does not interrupt an existing stream, but prevents subsequent requests. Stop Node
-to interrupt immediately.
-
 With Valkey, use the drop-in described in the [common installation](DEPLOYMENT_LINUX.md).
 The private socket and Authelia configuration remain identical.

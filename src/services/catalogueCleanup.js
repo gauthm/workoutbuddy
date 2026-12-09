@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 
-// Also applied to old JSON backups so restoring them cannot recreate duplicates.
-const mergeSql=readFileSync(new URL('../db/migrations/016_catalogue_exercises.sql',import.meta.url),'utf8')
+// Apply catalogue cleanup to old JSON backups using the current schema.
+const mergeSql=readFileSync(new URL('../db/mergeCatalogueAliases.sql',import.meta.url),'utf8')
 export function isKnownCatalogueAlias(db,exercise) {
   if (typeof exercise?.name_en !== 'string') return false
   return !!db.prepare(`SELECT id FROM exercise WHERE is_custom=0 AND

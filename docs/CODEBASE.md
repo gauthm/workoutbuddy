@@ -17,6 +17,7 @@ Installation, behavior and testing: [README.md](../README.md). Development rules
 | `package.json`, `package-lock.json` | Direct requirements and exact reviewed dependency tree; transitive patch selection policy in `docs/DEPLOYMENT_OPERATIONS.md` |
 | `server.js` | Express 5 startup, routes, empty-body compatibility, static files and named SPA fallback |
 | `src/db/database.js` | SQLite connection |
+| `src/db/settings.js` | Settings deserialization and filtering of retired settings during export and import |
 | `src/utils/messages.js`, `src/locales/` | Backend message keys and French/English resources; French default preserves API responses and saved explanations |
 | `src/db/migrate.js`, `src/db/migrations/` | Transactional migrations; marked table rebuilds disable foreign keys temporarily and check references before commit |
 | `src/db/backup.js`, `src/db/privateStorage.js` | Private SQLite backups and permissions |
@@ -39,9 +40,8 @@ All files below are in `src/routes/`.
 | Sets | `sets.js` |
 | Statistics and records | `stats.js` |
 | Bodyweight | `bodyweight.js` |
-| Preferences, batch saving, AI connection | `settings.js` |
+| Preferences, batch saving | `settings.js` |
 | Profile | `userProfile.js` |
-| AI Coach and conversations | `ai.js` |
 | Exports, import, backups and resets | `exportImport.js` |
 
 ## Business logic — `src/services/`
@@ -54,7 +54,6 @@ All files below are in `src/routes/`.
 | Replacement and constraints | `exerciseReplacement.js`, `exerciseConstraints.js`, `exerciseEquipment.js` |
 | Reviews, deload, plateaus | `programReview.js`, `deloadEngine.js`, `plateauDetector.js` |
 | Equipment and calculations | `equipmentCalc.js`, `rmCalculator.js`, `personalRecords.js`, `streakCalculator.js` |
-| AI Coach | `aiProvider.js`, `systemPromptBuilder.js`, `coachingAdvisor.js`, `adviceTextGenerator.js`, `actionStreamParser.js` |
 | HTTP security | `httpSecurity.js`: headers, origins, limits and proxy configuration |
 | Utilities and compatibility | `date.js`, `validation.js`, `rotationEngine.js`, `catalogueCleanup.js` |
 
@@ -67,7 +66,7 @@ All files below are in `src/routes/`.
 | Balanced dashboard, buttons below the active program, goal and frequency | `js/views/DashboardView.js`, `.dashboard-view` styles in `css/components.css` |
 | Dashboard calendar with persistent selection, first day outside the current month, today on return and paginated workouts | `js/components/calendar/CalendarView.js`; resume/scheduled priority, full list on the separate calendar |
 | Keeping the screen awake, saved preference and renewal on return | `js/utils/screenWakeLock.js`, initialization in `js/app.js`, state in `js/store.js`, General in `SettingsView.js`, migration `017_screen_wake_lock.sql` |
-| Keyboard-aware modal sheets, nested focus trap and focus restoration | `js/components/common/ModalDialog.js`, `ConfirmModal.js`, `js/utils/dialog.js`, `.modal-overlay` in `css/components.css`; regression cases in `tests/e2e/equipment.spec.js`, `programs.spec.js`, `coach.spec.js` |
+| Keyboard-aware modal sheets, nested focus trap and focus restoration | `js/components/common/ModalDialog.js`, `ConfirmModal.js`, `js/utils/dialog.js`, `.modal-overlay` in `css/components.css`; regression cases in `tests/e2e/equipment.spec.js`, `programs.spec.js` |
 | Navigation and shared components | `js/components/layout/`, `js/components/common/` |
 | Sticky catalog tabs/search and overlay filter panel | `js/components/exercises/ExerciseListView.js`, `ExerciseFilter.js`, `.exercise-toolbar` in `css/components.css`; `tests/e2e/exercises.spec.js` |
 | Exercises, pain, filters | `js/components/exercises/` (`ExerciseMotion.js` for animated photos shown only after full decoding, with loading and failure handling) |
@@ -79,15 +78,11 @@ All files below are in `src/routes/`.
 
 | Domain | Location |
 | --- | --- |
-| Calendar, statistics, coach, settings | `js/components/calendar/`, `stats/`, `coach/`, `settings/` under `js/components/` |
-| Coach input resizable up to 120 px, Enter to send on desktop, Shift+Enter for a newline; Enter for a newline on mobile | `js/components/coach/CoachView.js`, `.coach-view__input` in `css/components.css` |
-| Chat preserved during navigation, off-screen response, return to latest message, document scroll lock and reading position during keyboard resizing | `KeepAlive` limited to Coach in `js/components/layout/AppShell.js`, activation hooks and dimension observation in `js/components/coach/CoachView.js` |
-| Coach history and deletion sheets above navigation | `Teleport` in `js/components/coach/CoachView.js`; regression cases in `tests/e2e/coach.spec.js` |
-| Animated thinking indicator, reduced motion and bubbles without avatars | `js/components/coach/ChatMessage.js`, `.chat-msg` styles in `css/components.css` |
+| Calendar, statistics, settings | `js/components/calendar/`, `stats/`, `settings/` under `js/components/` |
 | Single Authelia logout button with confirmation | `js/components/settings/SettingsView.js`, `js/api.js`, Caddy `/auth/logout` route |
 | RM, warm-up, pain, dates, dialogs | `js/utils/` |
 | Styles, translations, libraries, cache | `css/`, `locales/`, `vendor/`, `sw.js` |
-| Mobile keyboard hides shared navigation and rest dock; Coach follows the visual viewport | `js/utils/mobileKeyboard.js`, `js/app.js`, `css/components.css`; `tests/unit/mobileKeyboard.test.js`, `tests/e2e/security.spec.js` |
+| Mobile keyboard hides shared navigation and rest dock | `js/utils/mobileKeyboard.js`, `js/app.js`, `css/components.css`; `tests/unit/mobileKeyboard.test.js`, `tests/e2e/security.spec.js` |
 | Touch zoom disabled, native scrolling and mobile fields without focus zoom | viewport in `index.html`, `css/main.css`, `css/components.css`; journeys in `tests/e2e/security.spec.js` |
 | Tab and home-screen logo | `icons/workoutbuddy.svg`, `favicon.ico`, `apple-touch-icon.png`, `icons/icon-*.png`, `manifest.json`, generation through `scripts/generate-icons.js` |
 
@@ -116,7 +111,6 @@ testing. Code paths below are relative to the repository root.
 | `tests/e2e/theme.spec.js`, `security.spec.js` | Light theme and completed-set contrast; icon links and decoding, Apple/manifest dimensions and opacity |
 | `tests/e2e/dashboard.spec.js` | Dashboard across eight sizes/safe areas, buttons below the program, enlarged areas and scrolling on short screens, portrait/landscape, six weeks, all statuses, pagination, completed week; five goals in French/English |
 | `tests/e2e/motion.spec.js` | Progressive JPEG streaming, decoding delays/failures, cached reopening, full-catalog browser decoding, playback and in-workout help |
-| `tests/e2e/coach.spec.js` | Resizable input, desktop Enter to send, Shift+Enter and mobile Enter for a newline, keyboard composition preserved, reduced-motion animation, no avatars; navigation before/during response, off-screen completion, immediate following of long responses, resizing, persistence and return to bottom after navigation/reload; keyboard resize/pan while reading older messages, scroll containment and restored document scrolling after leaving; local SSE provider, no external AI |
 | `tests/ui/` | Additional Playwright visual scenarios |
 
 ### Deployment and operations

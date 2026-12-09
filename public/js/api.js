@@ -3,7 +3,7 @@
 // The caller (component or store) handles errors.
 
 const BASE = '/api/v1'
-const securityErrors = {RATE_LIMITED: 'errors.rate_limited', AI_BUSY: 'errors.ai_busy', IMPORT_BUSY: 'errors.import_busy', SESSION_ALREADY_IN_PROGRESS: 'errors.session_already_in_progress'}
+const securityErrors = {RATE_LIMITED: 'errors.rate_limited', IMPORT_BUSY: 'errors.import_busy', SESSION_ALREADY_IN_PROGRESS: 'errors.session_already_in_progress'}
 let pendingRequests = 0
 const activityListeners = new Set()
 export function onRequestActivity(listener) {
@@ -91,8 +91,6 @@ export const settings = {
   get:         ()     => request('GET', '/settings'),
   update:      (body) => request('PUT', '/settings', body),
   save:        (body) => request('POST', '/settings/save', body),
-  testAI:      (body) => request('POST', '/settings/test-ai', body),
-  listModels:  (body) => body ? request('POST', '/settings/ai-models', body) : request('GET', '/settings/ai-models'),
 }
 
 // ── Programs (stubs for future tasks) ───────────────────
@@ -158,22 +156,6 @@ export const userProfile = {
   get:    ()       => request('GET', '/user-profile'),
   save:   (fields) => request('PUT', '/user-profile', fields),
   reset:  ()       => request('DELETE', '/user-profile'),
-}
-
-// ── AI Coach ──────────────────────────────────────────────────
-export const coach = {
-  chat: (body, { signal } = {}) => fetchApi('/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal }),
-  advice:              ()        => request('GET', '/ai/advice'),
-  dismissAdvice:       (id)      => request('POST', `/ai/advice/${id}/dismiss`),
-  purchasedAdvice:     (id)      => request('POST', `/ai/advice/${id}/purchased`),
-  generateAdvice:      ()        => request('POST', '/ai/generate-equipment-advice'),
-  conversations:        ()          => request('GET', '/ai/conversations'),
-  messages:             (id)        => request('GET', `/ai/conversations/${id}/messages`),
-  createConversation:   (title)     => request('POST', '/ai/conversations', title ? { title } : {}),
-  activateConversation: (id)        => request('PATCH', `/ai/conversations/${id}`, { is_active: true }),
-  renameConversation:   (id, title) => request('PATCH', `/ai/conversations/${id}`, { title }),
-  deleteConversation:   (id)        => request('DELETE', `/ai/conversations/${id}`),
-  // Note: /ai/chat uses SSE; see CoachView for streaming implementation
 }
 
 // ── Export/Import ─────────────────────────────────────────────

@@ -4,7 +4,7 @@ import { t, exerciseName }   from '../../i18n.js'
 const ICONS = {
   increase:   '📈',
   decrease:   '📉',
-  first_time: '🤖',
+  first_time: '🎯',
 }
 
 export default {
