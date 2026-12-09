@@ -8,19 +8,9 @@ the history remains in Git.
 Usage: [README](../README.md). Code navigation: [CODEBASE](CODEBASE.md).
 Instructions: [AGENTS](../AGENTS.md).
 
-## 1. Release the AI Coach removal on the VPS
+## 1. Test whether Cloudflare Workers Free can replace the VPS
 
-The removal is implemented in the application and migration 019. Before the
-release, validate the targeted Node and browser journeys on isolated databases.
-Pull the validated commit into the VPS source checkout, keep the previous running
-copy, and take a consistent SQLite backup outside automatic retention before the
-migration. Verify service health, schema version 019, the served service-worker
-version and access through the existing proxy. Follow the
-[Linux deployment guide](DEPLOYMENT_LINUX.md).
-
-## 2. Test whether Cloudflare Workers Free can replace the VPS
-
-Start after task 1. Use a disposable Cloudflare Free deployment and synthetic data.
+Use a disposable Cloudflare Free deployment and synthetic data.
 The proposed topology is Workers Static Assets for the existing Vue PWA, a thin
 HTTP Worker for API requests and one SQLite-backed Durable Object for this single
 user. Keep the existing Node deployment available until cutover is approved.
@@ -130,13 +120,13 @@ before publication and a verified recovery path. Avoid splitting writes directly
 into the live dataset. Recheck the plan with that measured implementation cost
 before committing to a full port.
 
-Proceed to task 3 only if normal workloads fit the Free limits with margin, a
+Proceed to task 2 only if normal workloads fit the Free limits with margin, a
 representative import and failure recovery work, and the data layer preserves the
 existing transaction semantics. Otherwise record the measured blocker and keep
 the VPS. Revisit the architecture only if the measurements show a specific issue
 that a different approach could solve.
 
-## 3. Prepare and validate the production cutover
+## 2. Prepare and validate the production cutover
 
 1. **Protect the deployment.** Configure Cloudflare Access for the single user
    with MFA and protect the intended hostname and any alternate URLs. Close or
