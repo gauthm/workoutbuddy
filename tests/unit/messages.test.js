@@ -20,11 +20,10 @@ test('backend messages preserve French by default and support explicit English',
 })
 
 test('message interpolation preserves zero, false, and literal replacement characters', () => {
-  const key = Object.keys(french).find(key => french[key] === 'Erreur réseau : {{error}}')
-  assert.ok(key)
-  assert.equal(message(key, { error: 0 }), 'Erreur réseau : 0')
-  assert.equal(message(key, { error: false }), 'Erreur réseau : false')
-  assert.equal(message(key, { error: '$&' }, 'en'), 'Network error: $&')
-  assert.equal(message(key), 'Erreur réseau : {{error}}')
+  const key = 'session.already_started'
+  assert.equal(message(key, { sessionId: 0 }), 'Séance 0 déjà en cours.')
+  assert.equal(message(key, { sessionId: false }), 'Séance false déjà en cours.')
+  assert.equal(message(key, { sessionId: '$&' }, 'en'), 'Session $& already in progress.')
+  assert.equal(message(key), 'Séance {{sessionId}} déjà en cours.')
   assert.equal(message('unknown_message'), 'unknown_message')
 })

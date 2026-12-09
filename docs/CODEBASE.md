@@ -15,7 +15,8 @@ Installation, behavior and testing: [README.md](../README.md). Development rules
 | Location | Role |
 | --- | --- |
 | `package.json`, `package-lock.json` | Direct requirements and exact reviewed dependency tree; transitive patch selection policy in `docs/DEPLOYMENT_OPERATIONS.md` |
-| `server.js` | Express 5 startup, routes, empty-body compatibility, static files and named SPA fallback |
+| `server.js` | Node startup, SQLite, route wiring and local backup integration |
+| `src/httpApp.js` | Shared Express route mounting, HTTP validation, security and optional static serving |
 | `src/db/database.js` | SQLite connection |
 | `src/db/settings.js` | Settings deserialization and filtering of retired settings during export and import |
 | `src/utils/messages.js`, `src/locales/` | Backend message keys and French/English resources; French default preserves API responses and saved explanations |
@@ -119,6 +120,7 @@ testing. Code paths below are relative to the repository root.
 | --- | --- |
 | `docs/RELIABILITY_AUDIT.md` | Latest audit: fixes, coverage and limitations |
 | `deploy/docker/`, `docs/DEPLOYMENT_DOCKER.md`, `.dockerignore` | Node 24 image, local/production Compose, SQLite volume, health, backup/restore and isolated test |
+| `deploy/cloudflare-prototype/` | Disposable Worker's SQLite adapter, synthetic fixture generator and hosted session checks |
 | `docs/DEPLOYMENT_LINUX.md`, `deploy/linux/redhat-based/`, `deploy/linux/debian-based/` | Unified Linux guide: shared configuration, Red Hat DNF 4/5 and Debian/Ubuntu APT with needrestart |
 | `deploy/linux/test-deployment.py`, `deploy/linux/*/check-platform.py` | Requirement checks, private configuration rendering and shared-file parity |
 | `deploy/linux/*/workoutbuddy-maintenance`, `workoutbuddy-maintenance.*` | Backup before DNF/APT updates, conditional restart between 04:00 and 06:00 Paris time |

@@ -85,6 +85,7 @@ test('invalid questionnaire inputs and empty candidates cannot leave a partial p
 })
 
 function logWeek(db,id,efforts) {
+  db.prepare('UPDATE program SET started_on = ? WHERE id = ?').run('2026-10-05', id)
   const template=db.prepare('SELECT id FROM workout_template WHERE program_id=? LIMIT 1').get(id)
   const ex=db.prepare('SELECT * FROM template_exercise WHERE workout_template_id=? LIMIT 1').get(template.id)
   efforts.forEach((rpe,i)=>{

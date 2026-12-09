@@ -28,8 +28,19 @@ Express JSON requests. Eight synthetic set writes succeeded, a forced
 the committed rows. Wrangler tail reported 0–1 ms of CPU in the forwarding
 Worker and 1–5 ms in the object for those writes. End-to-end write round
 trips ranged from 53 to 81 ms. The prototype was protected with a temporary
-secret. These measurements cover the synthetic route only. Continue with
-the real WorkoutBuddy route slice, representative data and Free-plan limits.
+secret.
+
+The [session prototype](../deploy/cloudflare-prototype/README.md) then ran the
+real start, set and completion handlers against two fresh hosted objects with
+12 and 312 historical sessions. Each object completed six new sessions with
+nine sets per session and preserved those sets after read-back. The checks
+cover repeated set submissions, invalid JSON, origin rejection and retained
+HTTP errors. Static Assets served the existing Vue runtime. Captured tail
+samples show 0–1 ms on the forwarding Worker, 1–4 ms in the object for set
+writes and 23–24 ms in the object for the first successful start. First
+settings reads including initialization used 29 ms and 56 ms in the object.
+Capture a larger sample, including completion and row counts. Program
+generation and data restore still need representative hosted tests.
 
 1. **Prove the HTTP and SQL path.** Route `/api/v1` through the Worker to the
    single Durable Object and try the documented Node HTTP bridge with Express in
