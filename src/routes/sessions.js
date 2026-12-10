@@ -21,9 +21,12 @@ import { scheduleWeeks }              from '../services/sessionScheduler.js'
 export function createSessionsRouter(db, backup) {
   const router = express.Router()
 
-  function autoBackup(options) {
-    try { return backup(options) }
-    catch (err) { console.warn('[backup] Error:', err.message) }
+  function tryBackup(options) {
+    try {
+      return backup(options)
+    } catch (err) {
+      console.warn('[backup] Error:', err.message)
+    }
   }
 
   // ── GET /sessions ─────────────────────────────────────────────
@@ -243,7 +246,7 @@ export function createSessionsRouter(db, backup) {
   })
 
   // ── POST /sessions/:id/complete ───────────────────────────────
-  router.post('/:id/complete', (req, res) => {
+  router.post('/:id/complete', async (req, res) => {
     try {
       const session = db.prepare('SELECT * FROM session WHERE id = ?').get(req.params.id)
       if (!session) return res.status(404).json({ error: 'SESSION_NOT_FOUND' })
@@ -416,7 +419,10 @@ export function createSessionsRouter(db, backup) {
         return { deloadTriggered, deloadReason }
       }).immediate()
 
-      autoBackup()
+      const backupResult = tryBackup()
+      const pendingBackup = typeof backupResult?.then === 'function'
+        ? Promise.resolve(backupResult).catch(err => console.warn('[backup] Error:', err.message))
+        : null
 
       try {
         const scheduled = scheduleWeeks(db, session.program_id)
@@ -439,6 +445,7 @@ export function createSessionsRouter(db, backup) {
         ).all(se.id)
       }
 
+      if (pendingBackup) await pendingBackup
       res.json({
         ...updated,
         exercises,
@@ -516,10 +523,14 @@ export function createSessionsRouter(db, backup) {
   })
 
   // Clear one attempted/completed workout while preserving its planning identity.
-  router.post('/:id/reset', (req,res) => {
+  router.post('/:id/reset', async (req,res) => {
     try {
       const current=db.prepare('SELECT status FROM session WHERE id=?').get(req.params.id)
-      if(current && ['in_progress','completed'].includes(req.body?.expected_status) && current.status===req.body.expected_status)autoBackup({force:true})
+      if (current && ['in_progress','completed'].includes(req.body?.expected_status) && current.status === req.body.expected_status) {
+        // Keep the legacy best-effort disk backup behavior for synchronous providers.
+        const pending = tryBackup({ force: true })
+        if (typeof pending?.then === 'function') await pending
+      }
       res.json(resetSession(db,req.params.id,req.body?.expected_status))
     } catch(error) {
       if(!error.status)console.error('[POST /sessions/:id/reset]',error.message)

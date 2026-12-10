@@ -4,8 +4,8 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { readSeedCatalog } from '../../src/seed/seed.js'
 
 const [origin, secretsFile, mode] = process.argv.slice(2)
-if (!origin || !secretsFile || (mode !== undefined && mode !== '--pitr')) {
-  throw new Error('Usage: node check-platform.js ORIGIN SECRETS_JSON [--pitr]')
+if (!origin || !secretsFile || (mode !== undefined && !['--pitr', '--named-pitr'].includes(mode))) {
+  throw new Error('Usage: node check-platform.js ORIGIN SECRETS_JSON [--pitr|--named-pitr]')
 }
 const url = new URL(origin)
 const { PROBE_KEY: key } = JSON.parse(readFileSync(secretsFile, 'utf8'))
@@ -57,8 +57,16 @@ for (const [instant, date] of [
   assert.deepEqual(await json(`/probe/calendar-date?instant=${instant}`), { date })
 }
 
-if (mode === '--pitr') {
-  const { bookmark } = await json('/probe/bookmark')
+if (mode) {
+  let marker
+  if (mode === '--named-pitr') {
+    const backup = await json('/v1/backup', { method: 'POST' })
+    assert.ok(backup.latest && backup.backup_count > 0)
+    marker = { name: backup.latest }
+  } else {
+    const { bookmark } = await json('/probe/bookmark')
+    marker = { bookmark }
+  }
   const theme = settings.theme === 'dark' ? 'light' : 'dark'
   const changed = await json('/v1/settings/save', {
     method: 'POST',
@@ -66,7 +74,7 @@ if (mode === '--pitr') {
   })
   assert.equal(changed.settings.theme, theme)
   assert.equal(changed.profile.display_name, 'Synthetic Restore Test')
-  const response = await request('/probe/restore', { method: 'POST', body: { bookmark } })
+  const response = await request('/probe/restore', { method: 'POST', body: marker })
     .catch(error => {
       // The response can be disconnected when the object aborts.
       if (error instanceof TypeError) return null
@@ -92,5 +100,5 @@ if (mode === '--pitr') {
 console.log(JSON.stringify({
   exercises: catalogue.exercises.length, equipment: equipment.items.length,
   completedSessions: stats.total_sessions, bodyWeightEntries: bodyWeight.entries.length,
-  templateExercises: template.exercises.length, pointInTimeRecovery: mode === '--pitr',
+  templateExercises: template.exercises.length, pointInTimeRecovery: mode ?? false,
 }))

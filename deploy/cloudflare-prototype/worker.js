@@ -3,23 +3,19 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { httpServerHandler } from 'cloudflare:node'
 import { DurableObject } from 'cloudflare:workers'
 import express from 'express'
-import mergeAliasesSql from '../../src/db/mergeCatalogueAliases.sql'
 import { createApiRoutes } from '../../src/apiRoutes.js'
 import { createHttpApp } from '../../src/httpApp.js'
 import { localIsoDate } from '../../src/services/date.js'
 import { createSqliteAdapter } from './sqlite.js'
+import { createDataOperations, scheduleStoredRestore } from '../cloudflare/storage.js'
 import fixture from './.generated/fixture.json' with { type: 'json' }
-
-// Durable Objects reject TEMP tables. Both scratch tables are created and
-// dropped inside the import transaction.
-const mergeAliases = mergeAliasesSql.replaceAll('CREATE TEMP TABLE', 'CREATE TABLE')
-  .split(/;\s*(?=\n|$)/).filter(statement => statement.trim())
 
 export class WorkoutTraining extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
     const { storage } = ctx
     const { sql } = storage
+    this.dataOperations = createDataOperations(storage)
     if (!sql.exec("SELECT 1 FROM sqlite_schema WHERE name = 'prototype_fixture'").toArray().length) {
       storage.transactionSync(() => {
         for (const statement of fixture.schema) sql.exec(statement).toArray()
@@ -50,12 +46,10 @@ export class WorkoutTraining extends DurableObject {
       security: { origin: env.PROBE_ORIGIN, trustProxy: false },
       routes: [
         ['/api/v1', metrics],
-        ...createApiRoutes(db, {
+        ...createApiRoutes(db, env.PROBE_NAMED_BACKUPS === '1' ? this.dataOperations : {
+          ...this.dataOperations,
           backup: () => {},
           listBackups: () => [],
-          mergeAliases: database => {
-            for (const statement of mergeAliases) database.exec(statement)
-          },
         }),
       ],
     })
@@ -83,7 +77,13 @@ export class WorkoutTraining extends DurableObject {
     if (request.headers.get('origin') !== this.env.PROBE_ORIGIN) {
       return Response.json({ error: 'CROSS_ORIGIN_FORBIDDEN' }, { status: 403 })
     }
-    const { bookmark } = await request.json()
+    const { bookmark, name } = await request.json()
+    if (this.env.PROBE_NAMED_BACKUPS === '1' && typeof name === 'string') {
+      if (!await scheduleStoredRestore(this.ctx.storage, this.dataOperations, name)) {
+        return Response.json({ error: 'BACKUP_NOT_FOUND' }, { status: 404 })
+      }
+      this.ctx.abort()
+    }
     if (typeof bookmark !== 'string' || !/^[a-f0-9-]{20,128}$/.test(bookmark)) {
       return Response.json({ error: 'INVALID_BOOKMARK' }, { status: 400 })
     }

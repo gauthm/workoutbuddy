@@ -51,7 +51,9 @@ The platform check also reads the catalogue, inventory, stats, bodyweight,
 profile and templates via the shared routes. It checks Paris date boundaries
 across both daylight-saving transitions. The hosted `--pitr` check bookmarks
 the object, changes synthetic settings and profile, then restores and compares
-both records. Omit `--pitr` on local Wrangler, where bookmarks are unavailable.
+both records. To exercise the shared named backup provider, deploy the probe
+with `--var PROBE_NAMED_BACKUPS:1` and use `--named-pitr` instead. Omit both
+recovery options on local Wrangler, where bookmarks are unavailable.
 
 The asset check verifies all 1,746 catalog JPEG paths and decodes representative
 files in Chromium using the existing Playwright runtime. With the prototype

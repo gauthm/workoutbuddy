@@ -61,25 +61,32 @@ These are prototype measurements for the tested fixture, including writes that
 were rolled back in the failure case. The gateway had ample CPU headroom in
 the sample. A restore is a material part of the daily SQLite write quota, so
 measure with larger histories before assuming frequent restores will fit.
-Continue with remaining API parity, browser authentication, timezone checks and
-hosted point-in-time recovery. Capture completion metrics on the same setup.
+Continue with real browser authentication and capture completion metrics on
+the same setup.
 
 The Node server and prototype now share all API route registrations. Local
 Wrangler validation checked the full catalog, its photo URL mappings, equipment,
 statistics, bodyweight, profile and templates. The prototype explicitly uses
-`Europe/Paris`, and the local checks covered midnight following both clock
+`Europe/Paris`. Local and hosted checks covered midnight following both clock
 changes. Node defaults to the host timezone. Stored timestamps remain UTC.
-The [platform checks](../deploy/cloudflare-prototype/README.md) include a
-hosted point-in-time recovery rehearsal using only synthetic state.
+The [platform checks](../deploy/cloudflare-prototype/README.md) passed on
+Cloudflare with synthetic state. They restored the settings and profile from
+both a directly captured bookmark and a named backup created by the normal API.
 
 Cloudflare reported that the account reached the 100,000 daily SQLite write
 limit during repeated prototype seeding and restore runs on December 9.
-After the UTC reset, use the small fixture for the remaining hosted API and
-recovery checks. The hosted static check already verified all 1,746 catalog
-JPEG paths and decoded six sample images in Chromium, without initializing
-the Durable Object. The full catalog and exercise-detail UI also passed
-against local Wrangler. Repeat that UI check on the hosted Worker after
-the quota reset.
+After the UTC reset, the small fixture passed the remaining API and recovery
+checks. The hosted static check verified all 1,746 catalog JPEG paths and
+decoded six sample images in Chromium. The hosted catalog and exercise-detail
+UI also rendered with real photos through the temporary probe.
+
+The [versioned Cloudflare distribution](DEPLOYMENT_CLOUDFLARE.md) has been
+published to `workoutbuddy-staging`. It returned HTTP 401 on unsigned HTML
+and API requests and served the service worker with the expected security
+headers. Its empty seed is ready for the first authenticated API request.
+The current Wrangler OAuth credential can publish Workers. Completing
+staging requires a Zero Trust Access application, its team domain and AUD tag,
+and a signed-in browser for login, logout and expiry checks on this deployment.
 
 1. **Prove the HTTP and SQL path.** Route `/api/v1` through the Worker to the
    single Durable Object and try the documented Node HTTP bridge with Express in

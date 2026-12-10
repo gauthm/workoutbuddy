@@ -1,11 +1,11 @@
 import { parseArgs } from 'node:util'
 import { migrate } from '../../src/db/migrate.js'
-import { insertExercises, readSeedCatalog } from '../../src/seed/seed.js'
+import { seedExercises } from '../../src/seed/seed.js'
 import { initializeTemplateProgression } from '../../src/services/exerciseProgression.js'
 
 // node generate-fixture.js --size grown --as-of 2026-01-05 > fixture.json
 // The date anchors the synthetic calendar. Pass today's date for calendar checks.
-const HISTORY_WEEKS = { small: 2, grown: 52 }
+const HISTORY_WEEKS = { empty: 0, small: 2, grown: 52 }
 const TRAINING_DAYS = [0, 1, 2, 3, 4, 5]
 const WORKOUTS = [
   { name: 'Push A', lifts: [['barbell_bench_press_medium_grip', 55], ['barbell_shoulder_press', 30], ['dumbbell_bench_press', 20]] },
@@ -190,7 +190,13 @@ function snapshot(db, cases, timestamp) {
     }
   }
 
-  return { schema: [...tables, ...objects.filter(object => object.type !== 'table')].map(object => object.sql), rows, cases }
+  const { version: schemaVersion } = db.prepare('SELECT MAX(version) AS version FROM schema_version').get()
+  return {
+    schema: [...tables, ...objects.filter(object => object.type !== 'table')].map(object => object.sql),
+    rows,
+    cases,
+    schemaVersion,
+  }
 }
 
 async function main() {
@@ -201,7 +207,7 @@ async function main() {
     },
   })
   const { size, 'as-of': anchor } = values
-  if (!Object.hasOwn(HISTORY_WEEKS, size)) throw new Error('--size must be small or grown.')
+  if (!Object.hasOwn(HISTORY_WEEKS, size)) throw new Error('--size must be empty, small, or grown.')
   const date = new Date(anchor + 'T12:00:00Z')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(anchor) ||
       !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== anchor) {
@@ -215,13 +221,16 @@ async function main() {
   const log = console.log
   try {
     console.log = console.error
+    // Match Node startup. Legacy catalogue aliases are handled by migrations and imports.
     migrate(db)
-    const catalog = readSeedCatalog()
-    if (!catalog.length) throw new Error('Exercise catalog is required for the prototype fixture.')
-    insertExercises(db, catalog)
+    seedExercises(db)
+    if (!db.prepare('SELECT 1 FROM exercise WHERE is_custom = 0 LIMIT 1').get()) {
+      throw new Error('Exercise catalog is required for the fixture.')
+    }
 
-    const cases = db.transaction(() => addTrainingFixture(db, anchor, HISTORY_WEEKS[size]))()
-    if (db.pragma('foreign_key_check').length) throw new Error('Synthetic fixture has invalid foreign keys.')
+    const weeks = HISTORY_WEEKS[size]
+    const cases = weeks ? db.transaction(() => addTrainingFixture(db, anchor, weeks))() : []
+    if (db.pragma('foreign_key_check').length) throw new Error('Fixture has invalid foreign keys.')
     process.stdout.write(JSON.stringify(snapshot(db, cases, anchor + ' 08:00:00')) + '\n')
   } finally {
     console.log = log

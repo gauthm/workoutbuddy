@@ -22,6 +22,7 @@ describe application behavior and operations in detail.
 | Guide | Contents |
 | --- | --- |
 | [Docker](DEPLOYMENT_DOCKER.md) | Image, Compose, persistent volume, HTTPS proxy, backup and restore |
+| [Cloudflare Workers](DEPLOYMENT_CLOUDFLARE.md) | Static Assets, Durable Object SQLite, Access, staging and recovery |
 | [Server configuration](CONFIGURATION.md) | Environment variables, HTTP protections and limits |
 | [Linux deployment](DEPLOYMENT_LINUX.md) | Debian/Ubuntu and Red Hat requirements, packages, firewall, accounts, Caddy, Authelia and systemd |
 | [Authentication](AUTHENTICATION.md) | Account, TOTP, logout, Redis sessions and isolated tests |

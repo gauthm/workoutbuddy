@@ -23,19 +23,24 @@ export function securityConfig(env = process.env) {
   return {origin, trustProxy: env.TRUST_PROXY === 'loopback' ? 'loopback' : false}
 }
 
+export function browserSecurityHeaders(secure) {
+  const headers = {
+    'Content-Security-Policy': CSP,
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  }
+  if (secure) headers['Strict-Transport-Security'] = 'max-age=31536000'
+  return headers
+}
+
 export function securityHeaders({origin} = {}) {
   const publicHost = origin ? new URL(origin).host : null
   return (req, res, next) => {
-    res.set({
-      'Content-Security-Policy': CSP,
-      'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options': 'DENY',
-      'Referrer-Policy': 'no-referrer',
-      'Cross-Origin-Resource-Policy': 'same-origin',
-      'Cross-Origin-Opener-Policy': 'same-origin',
-      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
-    })
-    if (origin?.startsWith('https://') || req.secure) res.set('Strict-Transport-Security', 'max-age=31536000')
+    res.set(browserSecurityHeaders(origin?.startsWith('https://') || req.secure))
     const host = req.get('host')?.toLowerCase()
     let localHost = false
     if (!publicHost && host) {

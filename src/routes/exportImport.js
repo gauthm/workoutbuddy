@@ -5,7 +5,7 @@ import { resetProfile } from '../services/profileReset.js'
 import { isIsoDate, isFiniteNumber, isBoolean } from '../services/validation.js'
 import { message } from '../utils/messages.js'
 
-// Backup and alias operations are synchronous. Backup names are newest first.
+// Backup names are newest first. Alias merging runs inside a synchronous transaction.
 export function createDataRouter(db, { backup, listBackups, mergeAliases }) {
   const router = express.Router()
 
@@ -79,7 +79,7 @@ export function createDataRouter(db, { backup, listBackups, mergeAliases }) {
   })
 
   // ── POST /import ──────────────────────────────────────────────
-  router.post('/import', (req, res) => {
+  router.post('/import', async (req, res) => {
     try {
       const payload = req.body
 
@@ -137,7 +137,8 @@ export function createDataRouter(db, { backup, listBackups, mergeAliases }) {
       }
 
       // Back up before importing for protection
-      backup({ force: true })
+      const pending = backup({ force: true })
+      if (typeof pending?.then === 'function') await pending
 
       const counts = {}
 
@@ -474,10 +475,11 @@ export function createDataRouter(db, { backup, listBackups, mergeAliases }) {
   // Clear only activity data (sessions, sets, weight, records,
   // progression state), preserving programs, exercises, equipment,
   // settings.
-  router.post('/reset-stats', (req, res) => {
+  router.post('/reset-stats', async (req, res) => {
     try {
       // Back up before clearing
-      backup({ force: true })
+      const pending = backup({ force: true })
+      if (typeof pending?.then === 'function') await pending
 
       db.transaction(() => {
         // FK-safe order: personal_record references set_log (NO ACTION)
@@ -524,9 +526,10 @@ export function createDataRouter(db, { backup, listBackups, mergeAliases }) {
   })
 
   // Explicit full user-data reset: application settings and built-in catalog are retained.
-  router.post('/reset-all', (req,res) => {
+  router.post('/reset-all', async (req,res) => {
     try {
-      backup({ force: true })
+      const pending = backup({ force: true })
+      if (typeof pending?.then === 'function') await pending
       db.transaction(() => {
         db.exec(`
           DELETE FROM personal_record;
@@ -554,10 +557,12 @@ export function createDataRouter(db, { backup, listBackups, mergeAliases }) {
   })
 
   // ── POST /backup ──────────────────────────────────────────────
-  router.post('/backup', (req, res) => {
+  router.post('/backup', async (req, res) => {
     try {
-      backup({ force: true })
-      const files = listBackups()
+      const pending = backup({ force: true })
+      if (typeof pending?.then === 'function') await pending
+      const listing = listBackups()
+      const files = typeof listing?.then === 'function' ? await listing : listing
       res.json({
         message:      message('data.backup_completed'),
         backup_count: files.length,
