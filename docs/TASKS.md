@@ -84,9 +84,11 @@ The [versioned Cloudflare distribution](DEPLOYMENT_CLOUDFLARE.md) has been
 published to `workoutbuddy-staging`. It returned HTTP 401 on unsigned HTML
 and API requests and served the service worker with the expected security
 headers. Its empty seed is ready for the first authenticated API request.
-The current Wrangler OAuth credential can publish Workers. Completing
-staging requires a Zero Trust Access application, its team domain and AUD tag,
-and a signed-in browser for login, logout and expiry checks on this deployment.
+The Zero Trust Access application is active. The staging Worker is configured
+with its team domain, AUD tag and the allowed account. Unauthenticated HTML
+and API requests still redirect to Access, and the published signing keys
+are compatible. A signed-in browser check remains for login, logout and
+expiry on this deployment.
 
 1. **Prove the HTTP and SQL path.** Route `/api/v1` through the Worker to the
    single Durable Object and try the documented Node HTTP bridge with Express in
