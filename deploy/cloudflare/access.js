@@ -51,7 +51,7 @@ function validLifetime({ exp, nbf, iat }, now) {
 }
 
 async function loadKeys(fetcher, issuer) {
-  const response = await fetcher(`${issuer}/cdn-cgi/access/certs`, { redirect: 'error' });
+  const response = await fetcher(`${issuer}/cdn-cgi/access/certs`, { redirect: 'manual' });
   if (!response.ok || response.redirected) throw new Error('Access JWKS request failed');
 
   const jwks = await response.json();

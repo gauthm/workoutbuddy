@@ -57,7 +57,7 @@ test('verifies signed Access assertions and reuses the configured team keys', as
     fetcher: async (url, init) => {
       fetches++;
       assert.equal(url, `${issuer}/cdn-cgi/access/certs`);
-      assert.deepEqual(init, { redirect: 'error' });
+      assert.deepEqual(init, { redirect: 'manual' });
       return jwks(original.jwk);
     },
   });
@@ -165,6 +165,8 @@ test('fails closed on unavailable, redirected or malformed JWKS and retries expi
   response = () => { throw new Error('network outage'); };
   await assert.rejects(verify(request(token)), /network outage/);
   response = () => new Response(null, { status: 503 });
+  await assert.rejects(verify(request(token)), /JWKS request failed/);
+  response = () => Response.redirect('https://untrusted.example/keys', 302);
   await assert.rejects(verify(request(token)), /JWKS request failed/);
   response = () => ({ ok: true, redirected: true });
   await assert.rejects(verify(request(token)), /JWKS request failed/);
