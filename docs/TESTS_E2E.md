@@ -81,7 +81,7 @@ questionnaire choices.
 Set validation in order, undo, resumption after reload and restart, full workout, next target for
 the same exercise, request interrupted before/after write without duplication, retry
 conflict, completion blocked during save, lost completion/cancellation responses, abrupt
-shutdown, continue/leave without saving; rest between exercises, rest completion and dismissal,
+shutdown, continue/leave without saving; rest between exercises, automatic rest notice dismissal,
 no rest after the final set of the workout, and localized active-workout conflicts.
 
 ### `history.spec.js`

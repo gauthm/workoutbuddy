@@ -74,7 +74,7 @@ All files below are in `src/routes/`.
 | Exercises, pain, filters | `js/components/exercises/` (`ExerciseMotion.js` for animated photos shown only after full decoding, with loading and failure handling) |
 | Inventory and equipment registry | `js/components/equipment/` (`EquipmentEditor.js`, `inventoryCatalog.js`) |
 | Questionnaire, goal-titled card and single-active-program reminder | `js/components/programs/` |
-| Workout, ordered working-set validation, history and rest between exercises with a persistent completion cue | `js/components/session/`, `js/timer-worker*.js` |
+| Workout, ordered working-set validation, history and rest between exercises with auto-dismissed completion notices | `js/components/session/`, `js/timer-worker*.js` |
 
 ### Screens and interactions
 

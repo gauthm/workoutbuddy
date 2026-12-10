@@ -38,6 +38,7 @@ export default {
     duration:      { type: Number, required: true },  // seconds
     deadline:      { type: Number, default: null },
     active:        { type: Boolean, default: false },
+    completed:     { type: Boolean, default: false },
     soundEnabled:  { type: Boolean, default: true },
     vibrEnabled:   { type: Boolean, default: true },
   },
@@ -46,7 +47,7 @@ export default {
   setup(props, { emit }) {
     const initialRemaining=()=>props.deadline ? Math.max(0,Math.ceil((props.deadline-Date.now())/1000)) : props.duration
     const remaining   = ref(initialRemaining())
-    const finished = ref(false)
+    const finished = ref(props.completed)
     const worker = getTimerWorker()
     let wakeLock = null
     let disposed = false
@@ -56,7 +57,7 @@ export default {
         if ('wakeLock' in navigator) {
           if (wakeLock && !wakeLock.released) return
           const lock = await navigator.wakeLock.request('screen')
-          if (disposed || !props.active) await lock.release()
+          if (disposed || !props.active || finished.value) await lock.release()
           else wakeLock = lock
         }
       } catch (_) { /* silently ignore unsupported Wake Lock */ }
@@ -84,7 +85,7 @@ export default {
     }
 
     function onVisibilityChange() {
-      if (document.visibilityState === 'visible' && props.active) {
+      if (document.visibilityState === 'visible' && props.active && !finished.value) {
         acquireWakeLock()
       }
     }
@@ -103,7 +104,7 @@ export default {
 
     onMounted(() => {
       worker.addEventListener('message', onMessage)
-      if (props.active) {
+      if (props.active && !finished.value) {
         worker.postMessage({ type: 'START_REST', payload: { duration_seconds: initialRemaining() } })
         acquireWakeLock()
       }

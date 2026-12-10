@@ -16,6 +16,8 @@ import RestTimer from './RestTimer.js'
 import { getTimerWorker } from '../../timer-worker-singleton.js'
 import SessionAdjustmentBanner from './SessionAdjustmentBanner.js'
 
+const REST_NOTICE_DURATION_MS = 5000
+
 export default {
   name: 'SessionActiveView',
   components: {
@@ -111,6 +113,14 @@ export default {
       if (store.activeRest) {store.activeRest.duration=Math.max(1,store.activeRest.duration+data.seconds);store.activeRest.deadline=Date.now()+data.remaining*1000}
     }
     function clearRest() {store.activeRest=null;store.activeRestExerciseId=null}
+    function completeRest() {
+      const rest = activeRest.value
+      if (!rest || rest.completed) return
+      rest.completed = true
+      setTimeout(() => {
+        if (store.activeRest === rest) clearRest()
+      }, REST_NOTICE_DURATION_MS)
+    }
     function nextExercise(item) {
       const index=state.exercises.indexOf(item)
       const next=[...state.exercises.slice(index+1),...state.exercises.slice(0,index+1)].find(ex=>doneCount(ex)<ex.plannedSets)
@@ -162,7 +172,7 @@ export default {
       load()
     })
 
-    return { store, state, load, completeSession, discardSession, router, t, exerciseName, progress, remainingSets, activeRest, setsChanged, startRest, setReverted, adjustRest, clearRest, nextExercise }
+    return { store, state, load, completeSession, discardSession, router, t, exerciseName, progress, remainingSets, activeRest, setsChanged, startRest, setReverted, adjustRest, completeRest, clearRest, nextExercise }
   },
 
   template: `
@@ -239,9 +249,9 @@ export default {
 
       <div v-if="activeRest && state.session" class="session-rest-dock" :class="{'session-rest-dock--complete':activeRest.completed}">
         <div class="session-rest-dock__heading"><strong>{{ t(activeRest.completed ? 'session.rest_done' : 'session.rest_title') }}</strong><span>{{exerciseName(activeRest)}}</span></div>
-        <RestTimer :key="state.restSequence" :duration="activeRest.duration" :deadline="activeRest.deadline" :active="true"
+        <RestTimer :key="state.restSequence" :duration="activeRest.duration" :deadline="activeRest.deadline" :active="true" :completed="activeRest.completed"
           :sound-enabled="store.getSetting('timer_sound_enabled',true)" :vibr-enabled="store.getSetting('timer_vibration_enabled',true)"
-          @adjust="adjustRest" @complete="activeRest.completed = true" @skip="clearRest" />
+          @adjust="adjustRest" @complete="completeRest" @skip="clearRest" />
       </div>
       <ModalDialog v-if="state.showCompleteConfirm" :title="t('session.exit_title')"
         @close="!state.completing && (state.showCompleteConfirm=false)">
