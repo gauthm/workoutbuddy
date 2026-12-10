@@ -19,13 +19,14 @@ export default {
     const local = reactive({weight_kg: props.set.weight_kg ?? props.targetWeight,
       reps: props.set.reps ?? props.targetReps, rpe: props.set.rpe ?? '', saving: false, touched: false})
     const done = computed(() => !!props.set.is_completed && !props.isNew)
+    const awaitingPreviousSet = computed(() => !done.value && !props.isWarmup && !props.isCurrent)
     const dirty = computed(() => Number(local.weight_kg) !== Number(props.set.weight_kg)
       || Number(local.reps) !== Number(props.set.reps) || (local.rpe === '' ? null : Number(local.rpe)) !== (props.set.rpe ?? null))
     watch(() => [props.targetWeight, props.targetReps], ([weight,reps]) => {
       if (props.isNew && !local.touched) {local.weight_kg = weight; local.reps = reps}
     })
     async function validate() {
-      if (local.saving || (done.value && !dirty.value)) return
+      if (local.saving || awaitingPreviousSet.value || (done.value && !dirty.value)) return
       const weight = Number(local.weight_kg), reps = Number(local.reps)
       const rpe = local.rpe === '' ? null : Number(local.rpe)
       if (String(local.weight_kg).trim() === '' || !Number.isFinite(weight) || weight < 0
@@ -61,7 +62,7 @@ export default {
       const value=estimate10RM(Number(local.weight_kg),Number(local.reps),store.getSetting('rm_formula','epley'))
       return value > 0 ? value : null
     })
-    return {local, done, dirty, validate, revert, tenRM, t, showRpe: () => store.getSetting('show_rpe_field', false)}
+    return {local, done, dirty, awaitingPreviousSet, validate, revert, tenRM, t, showRpe: () => store.getSetting('show_rpe_field', false)}
   },
   template: `
     <form class="set-row" :class="{'set-row--done': done && !dirty, 'set-row--current': isCurrent && !done, 'set-row--rpe': showRpe(), 'set-row--warmup': isWarmup}" @submit.prevent="validate()">
@@ -72,7 +73,7 @@ export default {
         :aria-label="t('session.set_reps', {n:displayNumber ?? setNumber})" v-model.number="local.reps" :disabled="local.saving" @input="local.touched = true" />
       <output class="set-row__10rm" :title="t('session.10rm_hint')"
         :aria-label="t('session.set_10rm', {n:displayNumber ?? setNumber, value:tenRM ?? '—'})">{{ tenRM ?? '—' }}</output>
-      <button :type="done && !dirty ? 'button' : 'submit'" class="set-row__btn" :class="{'set-row__btn--done':done && !dirty}" :disabled="local.saving"
+      <button :type="done && !dirty ? 'button' : 'submit'" class="set-row__btn" :class="{'set-row__btn--done':done && !dirty}" :disabled="local.saving || awaitingPreviousSet"
         @click="done && !dirty ? revert() : undefined"
         :aria-label="done && !dirty ? t('session.undo_set', {n:displayNumber ?? setNumber}) : done ? t('session.save_set', {n:displayNumber ?? setNumber}) : t('session.validate_set', {n:displayNumber ?? setNumber})"
         :title="done && !dirty ? t('session.undo_set', {n:displayNumber ?? setNumber}) : t('session.validate_set', {n:displayNumber ?? setNumber})">{{local.saving ? '…' : '✓'}}</button>

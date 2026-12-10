@@ -78,7 +78,7 @@ questionnaire choices.
 
 ### `sessions.spec.js`
 
-Set completion/undo, resumption after reload and restart, full workout, next target for
+Set validation in order, undo, resumption after reload and restart, full workout, next target for
 the same exercise, request interrupted before/after write without duplication, retry
 conflict, completion blocked during save, lost completion/cancellation responses, abrupt
 shutdown, continue/leave without saving; rest between exercises, rest completion and dismissal,

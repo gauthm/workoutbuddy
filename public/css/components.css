@@ -581,6 +581,9 @@
   font-size: 1rem; cursor: pointer; flex-shrink: 0;
 }
 .set-row__btn:disabled { opacity: 0.4; }
+.set-row__btn:disabled:not(.set-row__btn--done) {
+  background: var(--color-surface-2); color: var(--color-text-muted); cursor: default; opacity: 1;
+}
 .set-row__done { color: var(--color-success); font-size: 1.1rem; padding: 0 4px; }
 
 .set-row-header {

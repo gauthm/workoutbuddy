@@ -35,6 +35,7 @@ Exercise photos appear after full decoding, avoiding blurry progressive previews
 On mobile, bottom navigation stays hidden while the keyboard is open. Dialog actions stay within the visible area.
 Exercise progress carries across programs; new compatible variations can use a conservative estimate from recorded performance.
 The rest timer runs between sets and exercises until the final set of the workout.
+Within each exercise, validate working sets in order.
 Rest completion stays visible until dismissed.
 A single update banner can save settings and equipment before reloading; failed saves keep your input.
 See the [installation guide](docs/INSTALLATION.md) for details.

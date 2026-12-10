@@ -6,7 +6,6 @@ This file tracks pending work. Completed plans and validation results remain in 
 
 ## Active workout improvements
 
-- [ ] Disable validation of a working set until the preceding set is complete.
 - [ ] Automatically dismiss the rest-complete notification after a short delay.
 - [ ] Make rest-completion sound and vibration independently configurable in Settings.
 - [ ] List worked muscles and highlight them on a body diagram in exercise details, both in the catalog and during a workout.
