@@ -34,6 +34,7 @@ npm ci
 node scripts/download-vendors.js
 node scripts/download-exercise-images.js
 node scripts/download-exercise-images.js --check
+umask 077
 mkdir -p deploy/cloudflare/.generated
 node deploy/cloudflare-prototype/generate-fixture.js --size empty > deploy/cloudflare/.generated/seed.json
 cd deploy/cloudflare
@@ -49,7 +50,8 @@ from the current commit with both the seed and static files present.
 
 Set `WB_ORIGIN` to the exact HTTPS application URL, with no trailing slash. The
 versioned configuration uses the name `workoutbuddy` and its `workers.dev`
-route. Preview URLs are disabled.
+route. Preview URLs are disabled. Set `WORKOUTBUDDY_TIME_ZONE` in
+`deploy/cloudflare/wrangler.jsonc` to the IANA timezone for your training calendar.
 
 After renaming the account's `workers.dev` subdomain, redeploy the same Worker
 with the new `PUBLIC_ORIGIN`, then confirm the Access audience for the new URL.
@@ -69,6 +71,9 @@ values and the same allowed email. Use the same values on subsequent deployments
 unless replacing the Access application. [Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/)
 
 Create `.generated/access.json` locally with mode `0600` using this shape.
+Git ignores `.generated/`. Keep account-specific Access values and personal
+backups out of version control. The build seed contains only the catalog and
+default settings.
 
 ```json
 {
@@ -96,7 +101,8 @@ only the catalog references, and a release publishes the JPEGs separately.
 - The **Data** settings retain JSON export and import. Use a disposable object
   for synthetic rehearsals. Compare exports after restoration and
   check the active program, exercises and series. Give the larger restore its
-  own quota window. A 322-session test consumed 16,437 SQLite writes on import.
+  own quota window. A synthetic 322-session test consumed 16,437 SQLite writes
+  on import.
   Initialization, indexes and repeated or rejected writes also contribute to
   account usage. Watch the daily quota in Cloudflare before retrying.
   [Durable Object pricing and quotas](https://developers.cloudflare.com/durable-objects/platform/pricing/)
