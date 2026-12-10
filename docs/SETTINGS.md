@@ -3,6 +3,7 @@
 [Documentation home](INDEX.md) · [README](../README.md)
 
 - [Settings, profile, and keeping the screen awake](#settings-profile-and-keeping-the-screen-awake)
+- [Rest alerts](#rest-alerts)
 - [Save changes](#save-changes)
 - [Light theme](#light-theme)
 - [Sign out](#sign-out)
@@ -19,6 +20,12 @@ no persistent confirmation text appears while the lock is active. See the [Scree
 documentation](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API).
 
 The profile stores first name, sex, and date of birth; training settings belong to each program.
+
+## Rest alerts
+
+In **Settings → Session**, turn **Sound at the end of rest** and **Vibration at the
+end of rest** on or off independently, then save. Both are enabled by default.
+Vibration requires a device and browser that support it.
 
 ## Save changes
 

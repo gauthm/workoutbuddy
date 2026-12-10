@@ -166,8 +166,12 @@ export default {
                 @change="updateSetting('timer_sound_enabled', $event.target.checked)" />
             </div>
             <div class="setting-row setting-row--switch">
-              <label class="setting-row__label" for="setting-timer-vibration">{{ t('settings.timer_vibration') }}<small class="setting-row__hint">{{ t('settings.vibration_help') }}</small></label>
+              <div>
+                <label class="setting-row__label" for="setting-timer-vibration">{{ t('settings.timer_vibration') }}</label>
+                <small id="setting-timer-vibration-help" class="setting-row__hint">{{ t('settings.vibration_help') }}</small>
+              </div>
               <input id="setting-timer-vibration" type="checkbox" class="setting-row__switch"
+                aria-describedby="setting-timer-vibration-help"
                 :checked="state.settings.timer_vibration_enabled"
                 @change="updateSetting('timer_vibration_enabled', $event.target.checked)" />
             </div>

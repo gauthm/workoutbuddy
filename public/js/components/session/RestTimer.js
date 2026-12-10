@@ -1,28 +1,7 @@
 import { ref, onMounted, onUnmounted, watch } from '/vendor/vue.esm-browser.prod.js'
 import { getTimerWorker } from '../../timer-worker-singleton.js'
 import { t } from '../../i18n.js'
-
-// Rest-end sound, initialized once
-let audioCtx = null
-function playBeep() {
-  try {
-    // Try the MP3 file first
-    const audio = new Audio('/sounds/timer-end.mp3')
-    audio.play().catch(() => {
-      // Fallback: synthesized beep through the Web Audio API
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)()
-      const osc = audioCtx.createOscillator()
-      const gain = audioCtx.createGain()
-      osc.connect(gain)
-      gain.connect(audioCtx.destination)
-      osc.frequency.value = 880
-      gain.gain.setValueAtTime(0.3, audioCtx.currentTime)
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5)
-      osc.start(audioCtx.currentTime)
-      osc.stop(audioCtx.currentTime + 0.5)
-    })
-  } catch (_) { /* silently ignore if everything fails */ }
-}
+import { playRestSound } from '../../utils/restSound.js'
 
 function vibrate() {
   try {
@@ -75,7 +54,7 @@ export default {
         finished.value = true
         remaining.value = 0
         releaseWakeLock()
-        if (props.soundEnabled) playBeep()
+        if (props.soundEnabled) playRestSound()
         if (props.vibrEnabled) vibrate()
         emit('complete')
       }

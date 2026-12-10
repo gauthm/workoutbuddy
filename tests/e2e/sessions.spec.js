@@ -1,5 +1,5 @@
 import {test,expect} from './fixtures.js'
-import {L,call,get,planned,startThroughUI,trainThroughUI} from './helpers.js'
+import {L,call,get,pending,planned,startThroughUI,trainThroughUI} from './helpers.js'
 
 test('enter data → undo a set → resume after reload and real server restart',async({page,request,app})=>{
  const p=await planned(request)
@@ -244,6 +244,69 @@ test('the previous rest notice cannot dismiss a new rest timer',async({page,requ
  await skip.click()
  await expect(dock).toHaveCount(0)
 })
+
+for(const soundEnabled of [true,false]){
+ test(`rest completion uses the saved ${soundEnabled?'sound':'vibration'} preference independently`,async({page,request})=>{
+  await page.addInitScript(()=>{
+   const signals=window.restSignals={resumes:0,media:0,tones:0,vibrations:0}
+   HTMLMediaElement.prototype.play=async()=>{
+    signals.media++
+    throw new DOMException('Autoplay blocked','NotAllowedError')
+   }
+   window.AudioContext=class{
+    state='suspended'
+    currentTime=0
+    async resume(){
+     if(!navigator.userActivation.isActive)throw new DOMException('User activation required','NotAllowedError')
+     this.state='running'
+     signals.resumes++
+    }
+    createOscillator(){
+     return {frequency:{},connect(){},start(){signals.tones++},stop(){}}
+    }
+    createGain(){
+     return {connect(){},gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}}}
+    }
+   }
+   Object.defineProperty(navigator,'vibrate',{value:()=>{signals.vibrations++;return true}})
+  })
+  const p=await planned(request)
+  for(const template of p.templates)for(const ex of template.exercises)await call(request,'put',`/template-exercises/${ex.id}`,{rest_seconds:10})
+  const disabledLabel=L(soundEnabled?'settings.timer_vibration':'settings.timer_sound')
+  const enabledLabel=L(soundEnabled?'settings.timer_sound':'settings.timer_vibration')
+  const settingSection=page.locator('.settings-view').getByRole('button',{name:L('settings.section_session'),exact:true})
+  const disabledOption=page.getByRole('checkbox',{name:disabledLabel,exact:true})
+  const enabledOption=page.getByRole('checkbox',{name:enabledLabel,exact:true})
+  await page.goto('/#/settings')
+  await settingSection.click()
+  await expect(disabledOption).toBeChecked()
+  await disabledOption.uncheck()
+  await pending(page).getByRole('button',{name:L('common.save'),exact:true}).click()
+  await expect(pending(page)).toHaveCount(0)
+  await page.reload()
+  await settingSection.click()
+  await expect(disabledOption).not.toBeChecked()
+  await expect(enabledOption).toBeChecked()
+
+  await startThroughUI(page,p)
+  const rows=page.locator('.exercise-block--active .set-row:not(.set-row--warmup)')
+  const dock=page.locator('.session-rest-dock')
+  const readSignals=()=>page.evaluate(()=>window.restSignals)
+  await rows.first().getByRole('button',{name:/Valider la série/}).click()
+  const shorten=dock.getByRole('button',{name:L('session.rest_less'),exact:true})
+  await expect(shorten).toBeVisible()
+  expect(await readSignals()).toEqual({resumes:soundEnabled?1:0,media:0,tones:0,vibrations:0})
+  await shorten.click()
+  await expect(dock).toHaveClass(/session-rest-dock--complete/)
+  const expected=soundEnabled?{resumes:1,media:1,tones:1,vibrations:0}:{resumes:0,media:0,tones:0,vibrations:1}
+  await expect.poll(readSignals).toEqual(expected)
+
+  await rows.nth(1).getByRole('button',{name:/Valider la série/}).click()
+  await dock.getByRole('button',{name:L('session.rest_skip'),exact:true}).click()
+  await expect(dock).toHaveCount(0)
+  expect(await readSignals()).toEqual(expected)
+ })
+}
 
 test('starting another workout explains the active session conflict in French and English',async({page,request})=>{
  const p=await planned(request);await startThroughUI(page,p)

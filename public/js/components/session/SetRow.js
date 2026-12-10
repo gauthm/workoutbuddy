@@ -1,6 +1,7 @@
 import { reactive, inject, computed, watch } from '/vendor/vue.esm-browser.prod.js'
 import { sets as api } from '../../api.js'
 import { estimate10RM } from '../../utils/rm.js'
+import { prepareRestSound } from '../../utils/restSound.js'
 import { t } from '../../i18n.js'
 
 export default {
@@ -34,6 +35,7 @@ export default {
         store.showToast(t('session.invalid_set'), 'error'); return
       }
       const wasDone = done.value
+      if (!wasDone && store.getSetting('timer_sound_enabled', true)) prepareRestSound()
       local.saving = true
       emit('saving-change',true)
       try {

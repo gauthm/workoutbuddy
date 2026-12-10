@@ -30,7 +30,7 @@ async page => {
   await page.getByLabel('Afficher l’effort ressenti (RPE)',{exact:false}).check()
   await page.waitForFunction(()=>window.__store.settings.show_rpe_field===true)
   assert(writes.length===1&&Object.keys(writes[0]).join(',')==='show_rpe_field','RPE writes unrelated settings')
-  await page.getByLabel('Son du timer',{exact:true}).uncheck()
+  await page.getByLabel('Son en fin de repos',{exact:true}).uncheck()
   await page.waitForFunction(()=>window.__store.settings.timer_sound_enabled===false)
   assert(Object.keys(writes[1]).join(',')==='timer_sound_enabled','Timer preference writes unrelated settings')
   assert(settings.progression_failure_threshold===4&&settings.warmup_sets_count===3,'Hidden configuration changed')

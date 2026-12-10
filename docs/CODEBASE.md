@@ -75,6 +75,7 @@ All files below are in `src/routes/`.
 | Inventory and equipment registry | `js/components/equipment/` (`EquipmentEditor.js`, `inventoryCatalog.js`) |
 | Questionnaire, goal-titled card and single-active-program reminder | `js/components/programs/` |
 | Workout, ordered working-set validation, history and rest between exercises with auto-dismissed completion notices | `js/components/session/`, `js/timer-worker*.js` |
+| Rest-end sound and vibration preferences | `js/components/settings/SettingsView.js`, `js/components/session/RestTimer.js`, `js/utils/restSound.js` |
 
 ### Screens and interactions
 
