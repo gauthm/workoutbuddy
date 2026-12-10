@@ -4,7 +4,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { createApiRoutes } from '../../src/apiRoutes.js'
 import { createHttpApp } from '../../src/httpApp.js'
 import { browserSecurityHeaders, securityConfig } from '../../src/services/httpSecurity.js'
-import { createSqliteAdapter } from '../cloudflare-prototype/sqlite.js'
+import { createSqliteAdapter } from './sqlite.js'
 import { createAccessVerifier } from './access.js'
 import { createDataOperations, initializeStorage, scheduleStoredRestore } from './storage.js'
 import seed from './.generated/seed.json' with { type: 'json' }

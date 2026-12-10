@@ -52,7 +52,7 @@ See the [installation guide](docs/INSTALLATION.md) for details.
 | Configure the server or host the application | [Configuration](docs/CONFIGURATION.md) · [Linux (Debian/Ubuntu and Red Hat)](docs/DEPLOYMENT_LINUX.md) · [Docker](docs/DEPLOYMENT_DOCKER.md) |
 | Maintain the server and enable weekly Authelia/npm/browser library notices for fixes, minor and major versions at SSH login | [Deployment operations](docs/DEPLOYMENT_OPERATIONS.md) |
 | Develop and test | [Development](docs/DEVELOPMENT.md) · [Code index](docs/CODEBASE.md) · [Instructions](AGENTS.md) |
-| Prepare a Cloudflare Workers deployment | [Cloudflare deployment guide](docs/DEPLOYMENT_CLOUDFLARE.md) |
+| Deploy or validate Cloudflare Workers from `deploy/cloudflare/` | [Cloudflare deployment guide](docs/DEPLOYMENT_CLOUDFLARE.md) |
 
 Guides, audits and task tracking are collected in
 [docs/INDEX.md](docs/INDEX.md).

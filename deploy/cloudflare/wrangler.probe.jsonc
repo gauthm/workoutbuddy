@@ -1,6 +1,6 @@
 {
   "name": "workoutbuddy-session-probe",
-  "main": "worker.js",
+  "main": "probe-worker.js",
   "compatibility_date": "2026-12-09",
   "durable_objects": {
     "bindings": [{ "name": "TRAINING", "class_name": "WorkoutTraining" }]

@@ -4,8 +4,8 @@ import { createRequire } from 'node:module'
 import { parseArgs } from 'node:util'
 import { readSeedCatalog } from '../../src/seed/seed.js'
 
-const usage = `Usage: node deploy/cloudflare-prototype/check-assets.js <origin|--local> [--assets-only] [--secrets FILE]
-WB_PROBE_SECRETS may also point to the prototype's .generated/secrets.json.`
+const usage = `Usage: node deploy/cloudflare/check-assets.js <origin|--local> [--assets-only] [--secrets FILE]
+WB_PROBE_SECRETS may also point to deploy/cloudflare/.generated/probe/secrets.json.`
 const timeout = 15_000
 const imageDirectory = '/exercises/images/'
 

@@ -56,7 +56,7 @@ export function createSqliteAdapter(storage, onQuery = () => {}) {
   }
 
   return {
-    // This prototype's prepared statements take one application query at a time.
+    // Prepared statements take one application query at a time.
     // Call storage.sql.exec() directly for schema and seed scripts.
     prepare(query) {
       const slots = parameterSlots(query)

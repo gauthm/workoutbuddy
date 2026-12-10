@@ -7,8 +7,8 @@ import { createApiRoutes } from '../../src/apiRoutes.js'
 import { createHttpApp } from '../../src/httpApp.js'
 import { localIsoDate } from '../../src/services/date.js'
 import { createSqliteAdapter } from './sqlite.js'
-import { createDataOperations, scheduleStoredRestore } from '../cloudflare/storage.js'
-import fixture from './.generated/fixture.json' with { type: 'json' }
+import { createDataOperations, scheduleStoredRestore } from './storage.js'
+import fixture from './.generated/probe/fixture.json' with { type: 'json' }
 
 export class WorkoutTraining extends DurableObject {
   constructor(ctx, env) {

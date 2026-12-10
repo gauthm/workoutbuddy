@@ -36,7 +36,7 @@ node scripts/download-exercise-images.js
 node scripts/download-exercise-images.js --check
 umask 077
 mkdir -p deploy/cloudflare/.generated
-node deploy/cloudflare-prototype/generate-fixture.js --size empty > deploy/cloudflare/.generated/seed.json
+node deploy/cloudflare/generate-fixture.js --size empty > deploy/cloudflare/.generated/seed.json
 cd deploy/cloudflare
 ```
 
@@ -95,6 +95,26 @@ alternate routes through the same Access policy, or leave them disabled. Browser
 libraries, icons and catalog images are Static Assets. A backup import needs
 only the catalog references, and a release publishes the JPEGs separately.
 [Access session management](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/)
+
+## Validate with the disposable Worker
+
+The production Worker and disposable test Worker live in `deploy/cloudflare/`.
+Use `wrangler.jsonc` for production and pass `--config wrangler.probe.jsonc` to
+Wrangler from that directory for synthetic checks. Both Workers use the same
+SQLite adapter.
+
+Generate the test fixture from the repository root.
+
+```sh
+umask 077
+mkdir -p deploy/cloudflare/.generated/probe
+node deploy/cloudflare/generate-fixture.js --size small > deploy/cloudflare/.generated/probe/fixture.json
+```
+
+Keep the probe fixture and its `PROBE_KEY` secrets JSON in
+`deploy/cloudflare/.generated/probe/`. Run `check-session.js`, `check-data.js`,
+`check-platform.js` and `check-assets.js` from `deploy/cloudflare/` against
+the probe URL. Run the session check before the data check.
 
 ## Data, quotas and recovery
 
