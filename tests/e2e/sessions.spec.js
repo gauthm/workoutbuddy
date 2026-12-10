@@ -1,5 +1,5 @@
 import {test,expect} from './fixtures.js'
-import {L,call,get,pending,planned,startThroughUI,trainThroughUI} from './helpers.js'
+import {L,call,get,pending,planned,skipSessionWarmup,startThroughUI,trainThroughUI} from './helpers.js'
 
 test('enter data → undo a set → resume after reload and real server restart',async({page,request,app})=>{
  const p=await planned(request)
@@ -48,7 +48,7 @@ test('complete all sets → progression preserved → next targets suggested dur
  if(!await day.count())await page.getByRole('button',{name:L('calendar.next_month'),exact:true}).click()
  await day.click()
  await page.locator('.calendar-day-session').filter({hasText:next.name}).getByRole('button',{name:L('calendar.start'),exact:true}).click()
- await expect(page.locator('.exercise-block').first()).toBeVisible()
+ await skipSessionWarmup(page)
  const active=(await get(request,'/sessions?status=in_progress')).sessions[0]
  const detail=await get(request,`/sessions/${active.id}`)
  const target=await get(request,`/sessions/${active.id}/target/${detail.exercises[0].template_exercise_id}`)
@@ -58,6 +58,67 @@ test('complete all sets → progression preserved → next targets suggested dur
  const previous=current.locator('.exercise-previous')
  await expect(previous.getByRole('columnheader',{name:'1RM',exact:true})).toBeVisible()
  await expect(previous.locator('tbody tr').first().locator('td').last()).toHaveText('14')
+})
+
+test('guided warm-up adds optional cardio and restores a paused interval after reload',async({page,request})=>{
+ const p=await planned(request)
+ await page.clock.install()
+ const advanceWarmup=async milliseconds=>{
+  const next=await page.evaluate(ms=>Date.now()+ms,milliseconds)
+  await page.clock.setSystemTime(next)
+  await page.clock.runFor(250)
+ }
+ await startThroughUI(page,p,{showWarmup:true})
+ const panel=page.locator('.session-warmup')
+ const toggle=panel.locator('.session-warmup__toggle')
+ const firstExercise=page.locator('.exercise-block').first().locator('.exercise-block__toggle')
+ await expect(toggle).toHaveAttribute('aria-expanded','true')
+ await expect(firstExercise).toHaveAttribute('aria-expanded','false')
+ const preview=panel.locator('.session-warmup__steps li')
+ const count=await preview.count()
+ await panel.getByRole('checkbox',{name:L('session.warmup_extra_cardio')}).check()
+ await expect(preview).toHaveCount(count+1)
+ await expect(preview.nth(1)).toContainText(L('session.warmup_move_brisk_march'))
+ await panel.getByRole('button',{name:L('session.warmup_start'),exact:true}).click()
+ await expect(panel.locator('.session-warmup__current strong')).toHaveText(L('session.warmup_move_march'))
+ await expect(panel.locator('.session-warmup__interval p')).toContainText(L('session.warmup_move_brisk_march'))
+ await advanceWarmup(46000)
+ await expect(panel.locator('.session-warmup__current strong')).toHaveText(L('session.warmup_move_brisk_march'))
+ await page.reload()
+ await expect(panel.locator('.session-warmup__current strong')).toHaveText(L('session.warmup_move_brisk_march'))
+ await panel.getByRole('button',{name:L('session.warmup_pause'),exact:true}).click()
+ const countdown=panel.getByRole('timer')
+ const pausedTime=await countdown.textContent()
+ await advanceWarmup(100000)
+ await page.reload()
+ await expect(countdown).toHaveText(pausedTime)
+ await expect(panel.locator('.session-warmup__current strong')).toHaveText(L('session.warmup_move_brisk_march'))
+ await panel.getByRole('button',{name:L('session.warmup_resume'),exact:true}).click()
+ await advanceWarmup(300000)
+ await expect(toggle).toContainText(L('session.warmup_status_done'))
+ await expect(toggle).toHaveAttribute('aria-expanded','false')
+ await expect(firstExercise).toHaveAttribute('aria-expanded','true')
+ await page.reload()
+ await expect(firstExercise).toHaveAttribute('aria-expanded','true')
+ await expect(toggle).toContainText(L('session.warmup_status_done'))
+ const [active]=(await get(request,'/sessions?status=in_progress')).sessions
+ expect((await get(request,`/sessions/${active.id}`)).exercises.flatMap(exercise=>exercise.sets)).toEqual([])
+})
+
+test('a skipped warm-up stays collapsed until a new workout attempt',async({page,request})=>{
+ const p=await planned(request)
+ await startThroughUI(page,p)
+ const toggle=page.locator('.session-warmup__toggle')
+ await page.reload()
+ await expect(toggle).toHaveAttribute('aria-expanded','false')
+ await expect(toggle).toContainText(L('session.warmup_status_skipped'))
+ await expect(page.locator('.exercise-block--active .set-row').first()).toBeVisible()
+ await page.getByRole('banner').getByRole('button',{name:L('session.complete'),exact:true}).click()
+ await page.getByRole('dialog').getByRole('button',{name:L('session.discard_exit'),exact:true}).click()
+ await page.waitForURL('**/#/')
+ await startThroughUI(page,p,{showWarmup:true})
+ await expect(toggle).toHaveAttribute('aria-expanded','true')
+ await expect(page.getByRole('button',{name:L('session.warmup_start'),exact:true})).toBeVisible()
 })
 
 test('the 1RM in the set and record notice uses the saved formula and locale',async({page,request})=>{

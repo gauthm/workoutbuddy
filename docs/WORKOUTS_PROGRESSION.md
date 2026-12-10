@@ -4,7 +4,7 @@
 
 - [Scheduling and skipped sessions](#scheduling-and-skipped-sessions)
 - [Log and resume a session](#log-and-resume-a-session)
-- [Proposed session warm-up](#proposed-session-warm-up)
+- [Session warm-up](#session-warm-up)
 - [Finish, abandon, or reset](#finish-abandon-or-reset)
 - [Exercise help](#exercise-help)
 - [Compare performance](#compare-performance)
@@ -33,25 +33,27 @@ confirmed by mistake can be undone. Leaving a session without finishing keeps it
 preserves confirmed sets. Unconfirmed input may be lost on reload. The Session tab lets you resume;
 another session cannot start while the first remains in progress.
 
-Between sets, the rest timer can be shortened, extended or skipped. Completion shows a green animated cue that stays visible until dismissed or the next set starts; reduced-motion preferences disable the pulse. The final working set of each exercise starts no rest.
+The rest timer runs between sets and exercises until the final set of the workout. It can be
+shortened, extended or skipped. The completion notice dismisses itself after five seconds.
+Reduced-motion preferences disable the pulse.
 
 The timer measures time since the start, including while the app is closed, and progression waits
 until the session ends. The Warm-up button displays instructions without adding a set to the program.
 
-## Proposed session warm-up
+## Session warm-up
 
-Put a **Warm-up · 3 min** panel above the first exercise. Open it when a new workout
-starts and offer **Start** and **Skip**. During the warm-up, show the current movement, a
-countdown, and the next movement. Offer **Pause** and **Resume**. On completion or skip, collapse
-the panel and open the first exercise. On return to an in-progress workout, restore the current
-warm-up step or leave the active exercise open if the warm-up was already completed or skipped.
+The **Warm-up** panel opens above the first exercise when a new workout starts. Choose
+**Start warm-up** or **Skip warm-up**. The timer shows the current movement and the next one.
+Use **Pause** and **Resume warm-up** to control it. When you finish or skip, the panel collapses
+and opens the first exercise. Opening a working exercise directly is also possible. Confirming
+a working set ends any remaining warm-up. Warm-up progress and completion are stored in the
+current browser and restored after reloading the session.
 
-Use the planned movement patterns and primary muscles to choose a short circuit at an easy,
-gradually increasing pace. Prioritize a rehearsal of the first strength exercise and group similar
-movements so the circuit stays between two and five minutes. Use movements without equipment, such
-as marching in place, side steps, shoulder rotations, hip hinges and bodyweight squats.
-An optional easy cardio interval can extend the usual three-minute circuit to a maximum of five
-minutes. [NHS warm-up examples](https://www.nhs.uk/live-well/exercise/how-to-warm-up-before-exercising/)
+The circuit uses the planned movement patterns and primary muscles. It groups similar movements
+and rehearses the first strength exercise at the end. Start at an easy pace and build gradually
+through movements such as marching in place, shoulder rolls, hip hinges and bodyweight squats.
+The circuit lasts two to five minutes. Select **Add 1 minute of light cardio** before starting
+to include a brisk march. [NHS warm-up examples](https://www.nhs.uk/live-well/exercise/how-to-warm-up-before-exercising/)
 
 For a lower-body workout that begins with squats, a three-minute circuit can use four 45-second
 intervals. Start with marching in place, move to hip hinges, add alternating short reverse lunges,

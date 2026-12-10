@@ -78,6 +78,7 @@ All files below are in `src/routes/`.
 | Workout, ordered working-set validation, history and rest between exercises with auto-dismissed completion notices | `js/components/session/`, `js/timer-worker*.js` |
 | Estimated 1RM in current and previous sets and record notifications | `js/components/session/SetRow.js`, `ExerciseBlock.js`, `js/utils/rm.js`, `src/services/personalRecords.js` |
 | Optional next-set adjustment after a missed target | `js/utils/nextSetTarget.js`, `js/components/session/ExerciseBlock.js`, `SetRow.js` |
+| Guided session warm-up, movement selection and browser-local timer state | `js/components/session/SessionWarmup.js`, `js/utils/sessionWarmup.js` |
 | Rest-end sound and vibration preferences | `js/components/settings/SettingsView.js`, `js/components/session/RestTimer.js`, `js/utils/restSound.js` |
 
 ### Screens and interactions

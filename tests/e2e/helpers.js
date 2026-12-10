@@ -19,10 +19,14 @@ export async function planned(request,overrides={}){
   await call(request,'post',`/programs/${result.id}/activate`)
   return get(request,`/programs/${result.id}`)
 }
-export async function startThroughUI(page,program){
+export async function skipSessionWarmup(page){
+  await page.getByRole('button',{name:L('session.warmup_skip'),exact:true}).click()
+}
+export async function startThroughUI(page,program,{showWarmup=false}={}){
   await page.goto(`/#/programs/${program.id}`)
   await page.getByRole('button',{name:L('programs.start_session'),exact:true}).click()
   await expect(page.locator('.exercise-block').first()).toBeVisible()
+  if(!showWarmup)await skipSessionWarmup(page)
 }
 export async function trainThroughUI(page,request,program){
   await startThroughUI(page,program)

@@ -43,6 +43,7 @@ async page => {
   try{
     await page.route('http://workoutbuddy.test/api/v1/**',handler)
     await page.goto('http://workoutbuddy.test/#/session');await page.reload()
+    await page.getByRole('button',{name:'Passer l’échauffement',exact:true}).click()
     await work().first().waitFor()
     assert(await work().count()===3,'Planned sets missing')
     assert(writes.length===0,'Planned sets written before validation')

@@ -1073,6 +1073,25 @@
 .session-active .exercise-block { overflow:hidden; margin-top:0; margin-bottom:.8rem; }
 .session-active .exercise-block--active { border-color:var(--color-primary); }
 .session-active .exercise-block__header { padding:.6rem .75rem; }
+.session-active .session-warmup {
+  overflow: hidden; margin: 0 1rem .8rem; border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); background: var(--color-surface);
+}
+.session-active .session-warmup--expanded { border-color: var(--color-primary); }
+.session-warmup__content { display: grid; gap: .75rem; padding: .8rem .75rem; }
+.session-warmup__hint { color: var(--color-text-muted); font-size: .85rem; }
+.session-warmup__steps { display: grid; gap: .45rem; padding-inline-start: 1.15rem; font-size: .88rem; }
+.session-warmup__steps li > span:last-child { color: var(--color-text-muted); margin-inline-start: .45rem; white-space: nowrap; }
+.session-warmup__option { display: flex; align-items: center; gap: .5rem; min-height: 44px; font-size: .88rem; cursor: pointer; }
+.session-warmup__option input { flex: 0 0 auto; width: 1rem; height: 1rem; accent-color: var(--color-primary); }
+.session-warmup__interval { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: .4rem .8rem; }
+.session-warmup__current { display: grid; gap: .25rem; }
+.session-warmup__current span, .session-warmup__interval p { color: var(--color-text-muted); font-size: .85rem; }
+.session-warmup__interval p { grid-column: 1 / -1; }
+.session-warmup__clock { font-size: 1.65rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.session-warmup__actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.session-warmup__actions .btn { min-height: 44px; }
+.session-warmup__actions .btn--primary { color: var(--color-bg); }
 .exercise-block__toggle { flex:1; min-width:0; display:flex; align-items:center; gap:.65rem; min-height:48px; border:0; padding:0; background:none; color:var(--color-text); text-align:left; cursor:pointer; }
 .exercise-block__index { display:grid; place-items:center; width:30px; height:30px; flex-shrink:0; border-radius:9px; background:var(--color-surface); color:var(--color-primary); font-weight:700; }
 .exercise-block--complete .exercise-block__index { color:var(--color-success); }

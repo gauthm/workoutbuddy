@@ -15,6 +15,8 @@ import SessionTimer  from './SessionTimer.js'
 import RestTimer from './RestTimer.js'
 import { getTimerWorker } from '../../timer-worker-singleton.js'
 import SessionAdjustmentBanner from './SessionAdjustmentBanner.js'
+import SessionWarmup from './SessionWarmup.js'
+import { loadSessionWarmup, saveSessionWarmup, warmupFinished } from '../../utils/sessionWarmup.js'
 
 const REST_NOTICE_DURATION_MS = 5000
 
@@ -22,7 +24,7 @@ export default {
   name: 'SessionActiveView',
   components: {
     PageHeader, LoadingSpinner, EmptyState, ErrorBanner,
-    ModalDialog, ExerciseBlock, SessionTimer, RestTimer, SessionAdjustmentBanner
+    ModalDialog, ExerciseBlock, SessionTimer, RestTimer, SessionAdjustmentBanner, SessionWarmup
   },
 
   setup() {
@@ -38,6 +40,7 @@ export default {
       adjustments: [],      // adjustments returned by POST /start
       showAdjustments: true,
       activeProgram: null, selectedExerciseId: null, restSequence: 0,
+      warmup: null, warmupExpanded: false,
     })
 
     async function load() {
@@ -79,7 +82,12 @@ export default {
           })
         }
         state.exercises = enriched
-        state.selectedExerciseId = (enriched.find(item=>doneCount(item)<item.plannedSets)||enriched[0])?.sessionExercise.id ?? null
+        state.selectedExerciseId = firstExerciseId()
+        state.warmup = loadSessionWarmup(session)
+        if (enriched.some(item => doneCount(item) > 0) && !warmupFinished(state.warmup.status)) {
+          skipWarmup()
+        }
+        state.warmupExpanded = !warmupFinished(state.warmup.status)
       } catch (err) {
         state.error = err.message
       } finally {
@@ -91,7 +99,31 @@ export default {
     const progress = computed(() => ({done:state.exercises.reduce((n,item)=>n+doneCount(item),0), total:state.exercises.reduce((n,item)=>n+item.plannedSets,0)}))
     const remainingSets = computed(() => Math.max(0,progress.value.total-progress.value.done))
     const activeRest = computed(()=>store.activeRest?.sessionId === state.session?.id ? store.activeRest : null)
-    function setsChanged(item,data) {item.sessionExercise.sets=data.sets;item.plannedSets=data.planned}
+    function firstExerciseId() {
+      const { exercises } = state
+      return (exercises.find(item => doneCount(item) < item.plannedSets) ?? exercises[0])?.sessionExercise.id ?? null
+    }
+    function updateWarmup(warmup) {
+      state.warmup = warmup
+      saveSessionWarmup(state.session, warmup)
+      if (warmupFinished(warmup.status) && state.warmupExpanded) {
+        state.warmupExpanded = false
+        state.selectedExerciseId = firstExerciseId()
+      }
+    }
+    function skipWarmup() {
+      updateWarmup({ ...state.warmup, status: 'skipped', startedAt: null })
+    }
+    function toggleExercise(item) {
+      const id = item.sessionExercise.id
+      state.selectedExerciseId = !state.warmupExpanded && state.selectedExerciseId === id ? null : id
+      state.warmupExpanded = false
+    }
+    function setsChanged(item,data) {
+      item.sessionExercise.sets=data.sets
+      item.plannedSets=data.planned
+      if (doneCount(item) && !warmupFinished(state.warmup.status)) skipWarmup()
+    }
     function startRest(item,data) {
       if (remainingSets.value === 0) {
         getTimerWorker().postMessage({type:'STOP_REST'})
@@ -138,6 +170,7 @@ export default {
           const saved=await sessionsApi.get(state.session.id).catch(()=>null)
           if(saved?.status!=='completed')throw error
         }
+        saveSessionWarmup(state.session, null)
         store.clearActiveSession()
         store.showToast(t('session.completed_toast'), 'success')
         router.push('#/session/history')
@@ -158,6 +191,7 @@ export default {
           const saved=await sessionsApi.get(state.session.id).catch(()=>null)
           if(saved?.status!=='planned' || saved.started_at || saved.exercises.some(ex=>ex.sets.length))throw error
         }
+        saveSessionWarmup(state.session, null)
         store.clearActiveSession()
         store.showToast(t('session.discarded'),'info')
         router.replace('#/')
@@ -172,7 +206,7 @@ export default {
       load()
     })
 
-    return { store, state, load, completeSession, discardSession, router, t, exerciseName, progress, remainingSets, activeRest, setsChanged, startRest, setReverted, adjustRest, completeRest, clearRest, nextExercise }
+    return { store, state, load, completeSession, discardSession, router, t, exerciseName, progress, remainingSets, activeRest, setsChanged, startRest, setReverted, adjustRest, completeRest, clearRest, nextExercise, updateWarmup, toggleExercise }
   },
 
   template: `
@@ -228,6 +262,10 @@ export default {
               <div :style="{width: (progress.total ? Math.min(100,progress.done/progress.total*100) : 0)+'%'}"></div>
             </div>
           </div>
+          <SessionWarmup v-if="state.warmup && state.exercises.length"
+            :exercises="state.exercises.map(item => item.exerciseDetail)" :warmup="state.warmup"
+            :expanded="state.warmupExpanded" @toggle="state.warmupExpanded = !state.warmupExpanded"
+            @change="updateWarmup" />
           <ExerciseBlock
             v-for="(item,index) in state.exercises"
             :key="item.sessionExercise.id"
@@ -239,8 +277,8 @@ export default {
             :exercise-detail="item.exerciseDetail"
             :history="item.history"
             :target="item.target"
-            :index="index+1" :total="state.exercises.length" :expanded="state.selectedExerciseId === item.sessionExercise.id"
-            @toggle="state.selectedExerciseId = state.selectedExerciseId === item.sessionExercise.id ? null : item.sessionExercise.id"
+            :index="index+1" :total="state.exercises.length" :expanded="!state.warmupExpanded && state.selectedExerciseId === item.sessionExercise.id"
+            @toggle="toggleExercise(item)"
             @sets-changed="setsChanged(item,$event)" @rest-start="startRest(item,$event)" @set-reverted="setReverted(item,$event)" @next="nextExercise(item)" @saving-change="state.pendingSaves = Math.max(0,state.pendingSaves + ($event ? 1 : -1))"
           />
         </template>

@@ -2,7 +2,7 @@ import {test,expect} from './fixtures.js'
 import {createServer,request as proxyRequest} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {join} from 'node:path'
-import {L,planned,startThroughUI,call,get,params} from './helpers.js'
+import {L,planned,skipSessionWarmup,startThroughUI,call,get,params} from './helpers.js'
 const frame=page=>page.locator('.exercise-motion__frame--visible')
 async function ready(page){
  await expect(page.locator('.exercise-motion__frame')).toHaveCount(2)
@@ -124,7 +124,10 @@ for(const context of ['details','workout help'])test(`progressive photos stay hi
  try{
   await page.goto(proxy.url+(context==='details'?'/#/exercises/dumbbell_bench_press':'/#/session'),{waitUntil:'domcontentloaded'})
   const open=async()=>page.locator('.exercise-block--active').getByRole('button',{name:L('session.help'),exact:true}).click()
-  if(context==='workout help')await open()
+  if(context==='workout help'){
+   await skipSessionWarmup(page)
+   await open()
+  }
   await expect.poll(()=>proxy.pending.size).toBe(2)
   const photos=page.locator('.exercise-motion__frame')
   await expect(photos).toHaveCount(2)

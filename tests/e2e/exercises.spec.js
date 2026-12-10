@@ -80,11 +80,11 @@ test('language changes translate program, workout and record names without alter
  await expect(page.locator('.pr-row__name').first()).toHaveText(records[0].exercise_name_en)
  await page.goto(`/#/programs/${p.id}`)
  await page.getByRole('button',{name:en['programs.start_session'],exact:true}).click()
- await expect(page.locator('.exercise-block').first()).toBeVisible()
+ await page.getByRole('button',{name:en['session.warmup_skip'],exact:true}).click()
  const current=(await get(request,'/sessions?status=in_progress')).sessions[0]
  const active=await get(request,`/sessions/${current.id}`)
  const first=active.exercises[0],detail=await get(request,`/exercises/${first.exercise_id}`)
- await expect(page.locator('.exercise-block__name').first()).toHaveText(first.name_en)
+ await expect(page.locator('.exercise-block .exercise-block__name').first()).toHaveText(first.name_en)
  await page.locator('.exercise-block').first().getByRole('button',{name:en['session.help'],exact:true}).click()
  const help=page.getByRole('dialog',{name:first.name_en,exact:true})
  await expect(help.locator('ol li').first()).toHaveText(detail.instructions_en[0])

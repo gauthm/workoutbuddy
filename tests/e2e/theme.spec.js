@@ -58,3 +58,32 @@ test('light theme: completed workout values remain readable',async({page,request
  for(const value of await contrast(page,['.set-row--done .set-row__input','.set-row__1rm','.exercise-block__subtitle']))expect(value.contrast,value.selector).toBeGreaterThanOrEqual(4.5)
  await page.screenshot({path:info.outputPath('session-light.png'),fullPage:true})
 })
+
+test('warm-up visuals: readable in both themes with fitting controls',async({page,request},info)=>{
+ if(info.project.name==='mobile')await page.setViewportSize({width:320,height:740})
+ await startThroughUI(page,await planned(request),{showWarmup:true})
+ const panel=page.locator('.session-warmup')
+ const check=async(stage,selectors)=>{
+  for(const theme of ['dark','light']){
+   await page.locator('html').evaluate((element,value)=>element.dataset.theme=value,theme)
+   const text=await contrast(page,selectors)
+   expect(text.length).toBeGreaterThan(0)
+   for(const entry of text)expect(entry.contrast,`${stage} ${theme} ${entry.selector}`).toBeGreaterThanOrEqual(4.5)
+   expect(await panel.evaluate(element=>{
+    const bounds=element.getBoundingClientRect()
+    return document.documentElement.scrollWidth<=innerWidth &&
+     element.scrollWidth<=element.clientWidth &&
+     Array.from(element.querySelectorAll('button')).filter(button=>button.getClientRects().length).every(button=>{
+      const rect=button.getBoundingClientRect()
+      return rect.left>=bounds.left && rect.right<=bounds.right && rect.height>=44
+     })
+   })).toBe(true)
+   await panel.screenshot({path:info.outputPath(`warmup-${stage}-${theme}.png`)})
+  }
+ }
+ await check('preview',['.session-warmup__hint','.session-warmup__steps li span','.session-warmup__option','.session-warmup__actions button'])
+ await panel.getByRole('button',{name:L('session.warmup_start'),exact:true}).click()
+ await panel.getByRole('button',{name:L('session.warmup_pause'),exact:true}).click()
+ await expect(panel.getByRole('timer')).toBeVisible()
+ await check('timer',['.session-warmup__current strong','.session-warmup__current span','.session-warmup__clock','.session-warmup__actions button'])
+})

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workoutbuddy-v103'
+const CACHE_NAME = 'workoutbuddy-v104'
 
 // Assets to cache immediately during installation.
 // ⚠️ Every change to public/ requires a CACHE_NAME bump (vN → vN+1).
@@ -17,6 +17,7 @@ const PRECACHE_URLS = [
   '/js/timer-worker-singleton.js',
   '/js/utils/rm.js',
   '/js/utils/nextSetTarget.js',
+  '/js/utils/sessionWarmup.js',
   '/js/utils/restSound.js',
   '/js/utils/muscles.js',
   '/js/utils/programMuscles.js',
@@ -64,6 +65,7 @@ const PRECACHE_URLS = [
   '/js/components/session/SessionDetailView.js',
   '/js/components/session/SessionHistoryView.js',
   '/js/components/session/SessionTimer.js',
+  '/js/components/session/SessionWarmup.js',
   '/js/components/session/SetRow.js',
   '/js/components/settings/EquipmentSettings.js',
   '/js/components/settings/equipmentCatalog.js',
