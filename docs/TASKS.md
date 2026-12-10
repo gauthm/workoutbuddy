@@ -6,7 +6,6 @@ This file tracks pending work. Completed plans and validation results remain in 
 
 ## Active workout improvements
 
-- [ ] Propose how to adjust the next set's target when the achieved RM falls below the target.
 - [ ] Propose a short, equipment-free warm-up of two to five minutes at workout start, tailored to the planned movements, with optional cardio intervals and an expandable panel before the first exercise.
 
 ## Optional Cloudflare follow-up
