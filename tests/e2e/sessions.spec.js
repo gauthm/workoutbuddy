@@ -170,7 +170,7 @@ test('leave without saving recovers a lost response after reset',async({page,req
  expect((await get(request,'/sessions?status=in_progress')).sessions).toHaveLength(0)
 })
 
-test('rest completion stays visible, skip stays silent, and final exercise set starts no rest',async({page,request})=>{
+test('rest runs between exercises and ends with the workout',async({page,request})=>{
  const p=await planned(request)
  for(const template of p.templates)for(const ex of template.exercises)await call(request,'put',`/template-exercises/${ex.id}`,{rest_seconds:2})
  await startThroughUI(page,p)
@@ -187,17 +187,34 @@ test('rest completion stays visible, skip stays silent, and final exercise set s
  const count=await rows.count()
  for(let i=1;i<count;i++){
   await rows.nth(i).getByRole('button',{name:/Valider la série/}).click()
+  await expect(dock).toBeVisible()
   if(i<count-1){
-   await expect(dock).toBeVisible()
    await dock.getByRole('button',{name:L('session.rest_skip'),exact:true}).click()
    await expect(dock).toHaveCount(0)
   }
  }
  await expect(block).toHaveClass(/exercise-block--complete/)
+ await block.locator('.exercise-block__next').click()
+ await expect(block).not.toHaveClass(/exercise-block--complete/)
+ await expect(dock).toBeVisible()
+ const blocks=page.locator('.exercise-block')
+ const exerciseCount=await blocks.count()
+ expect(exerciseCount).toBeGreaterThan(1)
+ for(let i=1;i<exerciseCount;i++){
+  const exercise=blocks.nth(i)
+  if(i>1)await exercise.locator('.exercise-block__toggle').click()
+  const sets=exercise.locator('.set-row:not(.set-row--warmup)')
+  for(const set of await sets.all()){
+   await set.getByRole('button',{name:/Valider la série/}).click()
+   await expect(set.getByRole('button',{name:/Annuler la série/})).toBeVisible()
+  }
+  await expect(exercise).toHaveClass(/exercise-block--complete/)
+ }
  await expect(dock).toHaveCount(0)
- // Undo and replay the final set: it remains free of rest.
- await rows.last().getByRole('button',{name:/Annuler la série/}).click()
- await rows.last().getByRole('button',{name:/Valider la série/}).click()
+ const finalSet=block.locator('.set-row:not(.set-row--warmup)').last()
+ await finalSet.getByRole('button',{name:/Annuler la série/}).click()
+ await finalSet.getByRole('button',{name:/Valider la série/}).click()
+ await expect(finalSet.getByRole('button',{name:/Annuler la série/})).toBeVisible()
  await expect(dock).toHaveCount(0)
 })
 

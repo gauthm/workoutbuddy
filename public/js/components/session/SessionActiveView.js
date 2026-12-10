@@ -91,7 +91,7 @@ export default {
     const activeRest = computed(()=>store.activeRest?.sessionId === state.session?.id ? store.activeRest : null)
     function setsChanged(item,data) {item.sessionExercise.sets=data.sets;item.plannedSets=data.planned}
     function startRest(item,data) {
-      if (doneCount(item) >= item.plannedSets) {
+      if (remainingSets.value === 0) {
         getTimerWorker().postMessage({type:'STOP_REST'})
         clearRest()
         return
