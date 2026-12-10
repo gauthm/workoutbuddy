@@ -4,6 +4,7 @@
 
 - [Scheduling and skipped sessions](#scheduling-and-skipped-sessions)
 - [Log and resume a session](#log-and-resume-a-session)
+- [Proposed session warm-up](#proposed-session-warm-up)
 - [Finish, abandon, or reset](#finish-abandon-or-reset)
 - [Exercise help](#exercise-help)
 - [Compare performance](#compare-performance)
@@ -36,6 +37,30 @@ Between sets, the rest timer can be shortened, extended or skipped. Completion s
 
 The timer measures time since the start, including while the app is closed, and progression waits
 until the session ends. The Warm-up button displays instructions without adding a set to the program.
+
+## Proposed session warm-up
+
+Put a **Warm-up · 3 min** panel above the first exercise. Open it when a new workout
+starts and offer **Start** and **Skip**. During the warm-up, show the current movement, a
+countdown, and the next movement. Offer **Pause** and **Resume**. On completion or skip, collapse
+the panel and open the first exercise. On return to an in-progress workout, restore the current
+warm-up step or leave the active exercise open if the warm-up was already completed or skipped.
+
+Use the planned movement patterns and primary muscles to choose a short circuit at an easy,
+gradually increasing pace. Prioritize a rehearsal of the first strength exercise and group similar
+movements so the circuit stays between two and five minutes. Use movements without equipment, such
+as marching in place, side steps, shoulder rotations, hip hinges and bodyweight squats.
+An optional easy cardio interval can extend the usual three-minute circuit to a maximum of five
+minutes. [NHS warm-up examples](https://www.nhs.uk/live-well/exercise/how-to-warm-up-before-exercising/)
+
+For a lower-body workout that begins with squats, a three-minute circuit can use four 45-second
+intervals. Start with marching in place, move to hip hinges, add alternating short reverse lunges,
+and finish with bodyweight squats. For an upper-body workout, use arm swings during the march,
+shoulder rotations, shoulder-blade movements, and an unloaded rehearsal of the opening exercise.
+
+The warm-up counts toward elapsed session time. Working sets drive the progress bar, records and
+training progression. Exercise-specific warm-up guidance remains available for preparing heavier
+loads.
 
 ## Finish, abandon, or reset
 
