@@ -51,6 +51,11 @@ Set `WB_ORIGIN` to the exact HTTPS application URL, with no trailing slash. The
 versioned configuration uses the name `workoutbuddy` and its `workers.dev`
 route. Preview URLs are disabled.
 
+After renaming the account's `workers.dev` subdomain, redeploy the same Worker
+with the new `PUBLIC_ORIGIN`, then confirm the Access audience for the new URL.
+Keep the Worker name, Durable Object class and object name so the database
+stays attached. Users should open or reinstall the PWA from the new URL.
+
 ```sh
 wrangler deploy --var "PUBLIC_ORIGIN:$WB_ORIGIN"
 ```

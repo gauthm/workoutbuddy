@@ -7,7 +7,7 @@ This file tracks pending work. Completed plans and validation results remain in 
 ## Confirm the production browser session
 
 The production Worker is available at
-[WorkoutBuddy on Cloudflare](https://workoutbuddy.tmp-93--n----d.workers.dev/).
+[WorkoutBuddy on Cloudflare](https://workoutbuddy.gmrl.workers.dev/).
 The VPS JSON export was restored into the production Durable Object and
 compared field by field by reading it back. The VPS and its private
 pre-migration SQLite backup remain available for recovery. The staging
