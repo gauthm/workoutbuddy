@@ -1,6 +1,7 @@
 import { reactive, inject, onMounted, computed } from '/vendor/vue.esm-browser.prod.js'
 import { i18n, t, exerciseName } from '../../i18n.js'
 import { estimate1RM, format1RM } from '../../utils/rm.js'
+import { suggestNextSet } from '../../utils/nextSetTarget.js'
 import SetRow from './SetRow.js'
 import ExerciseHelp from './ExerciseHelp.js'
 import ModalDialog from '../common/ModalDialog.js'
@@ -31,7 +32,9 @@ export default {
     const state=reactive({rows,showHelp:false,showWarmup:false})
     const workRows=computed(()=>state.rows.filter(r=>!r.set.is_warmup))
     const completed=computed(()=>workRows.value.filter(r=>r.set.is_completed).length)
-    const currentKey=computed(()=>workRows.value.find(r=>!r.set.is_completed)?.key)
+    const currentIndex=computed(()=>workRows.value.findIndex(r=>!r.set.is_completed))
+    const currentRow=computed(()=>workRows.value[currentIndex.value])
+    const currentKey=computed(()=>currentRow.value?.key)
     const previousSession=computed(()=>props.history.find(h=>h.sets?.some(s=>s.is_completed && !s.is_warmup)) || null)
     const previousSets=computed(()=>(previousSession.value?.sets || []).filter(s=>s.is_completed && !s.is_warmup)
       .slice().sort((a,b)=>(a.set_number || 0)-(b.set_number || 0)))
@@ -45,6 +48,34 @@ export default {
     const lastCompleted=computed(()=>workRows.value.filter(r=>r.set.is_completed).at(-1)?.set)
     const nextWeight=()=>lastCompleted.value?.weight_kg ?? props.targetWeight
     const nextReps=()=>lastCompleted.value?.reps ?? props.targetRepsMin
+    const plannedGoal=computed(()=>({ weight_kg: props.targetWeight, reps: props.targetRepsMin }))
+    const previousRow=computed(()=>currentIndex.value > 0 ? workRows.value[currentIndex.value - 1] : null)
+    const adjustment=computed(()=>{
+      const previous = previousRow.value
+      if (!previous?.set.is_completed) return null
+      const goal = previous.appliedGoal ?? plannedGoal.value
+      const suggestion = suggestNextSet(previous.set, goal, {
+        loads: props.target?.achievable_loads_kg ?? [],
+        formula: store.getSetting('rm_formula', 'epley'),
+        rmApplicable: rmApplicable.value,
+      })
+      if (!suggestion) return null
+      return { ...suggestion, achievedReps: previous.set.reps, goalReps: goal.reps }
+    })
+    const pendingAdjustment=computed(()=>currentRow.value?.choiceSource === previousRow.value?.set ? null : adjustment.value)
+    function chooseAdjustment(apply) {
+      const row = currentRow.value
+      const suggestion = pendingAdjustment.value
+      if (!row || !suggestion) return
+      row.choiceSource = previousRow.value.set
+      if (apply) row.appliedGoal = { weight_kg: suggestion.weight_kg, reps: suggestion.reps }
+    }
+    function rowTargets(row) {
+      if (row.set.is_warmup) return { weight_kg: 0, reps: 8 }
+      if (row.appliedGoal) return row.appliedGoal
+      if (adjustment.value && row.key === currentKey.value) return plannedGoal.value
+      return { weight_kg: nextWeight(), reps: nextReps() }
+    }
     const publish=()=>emit('sets-changed',{sets:state.rows.map(r=>r.set).filter(s=>s.id),planned:workRows.value.length})
     function onValidated(row,set) {row.set={...set};publish();emit('set-validated',set)}
     function onReverted(row,set) {row.set={...set};publish();emit('set-reverted',set)}
@@ -60,7 +91,7 @@ export default {
     }
     const explanation=()=>props.target?.is_first_time ? props.target.first_time_suggestion?.reasoning : props.target?.explanation
     onMounted(publish)
-    return {state,t,exerciseName,workRows,completed,currentKey,previousSession,previousSets,previousRM,previousDate,rmApplicable,nextWeight,nextReps,lastCompleted,onValidated,onReverted,preparationLoads,warmupMovement,explanation,
+    return {state,t,exerciseName,workRows,completed,currentKey,previousSession,previousSets,previousRM,previousDate,rmApplicable,nextWeight,nextReps,lastCompleted,onValidated,onReverted,preparationLoads,warmupMovement,explanation,rowTargets,pendingAdjustment,chooseAdjustment,
       rowNumber:row=>row.set.is_warmup ? null : workRows.value.findIndex(r=>r.key===row.key)+1,
       showRpe:()=>store.getSetting('show_rpe_field',false),formula:()=>store.getSetting('rm_formula','epley')}
   },
@@ -86,9 +117,10 @@ export default {
         </details>
         <div class="set-row-header"><span>{{t('session.col_set')}}</span><span>{{t('session.col_kg')}}</span><span>{{t('session.col_reps')}}</span><span :title="t('session.1rm_hint')">{{t('session.1rm_label')}}</span><span>{{t('session.col_done')}}</span></div>
         <SetRow v-for="row in state.rows" :key="row.key" :set="row.set" :session-exercise-id="sessionExercise.id"
-          :target-weight="row.set.is_warmup ? 0 : nextWeight()" :target-reps="row.set.is_warmup ? 8 : nextReps()"
+          :target-weight="rowTargets(row).weight_kg" :target-reps="rowTargets(row).reps"
           :set-number="row.set.set_number" :display-number="rowNumber(row)" :is-new="!row.set.id" :is-warmup="!!row.set.is_warmup"
           :rm-applicable="rmApplicable" :is-current="row.key === currentKey" :rest-seconds="restSeconds"
+          :adjustment="row.key === currentKey ? pendingAdjustment : null" @adjustment-choice="chooseAdjustment"
           @validated="onValidated(row,$event)" @reverted="onReverted(row,$event)" @rest-start="$emit('rest-start',$event)" @saving-change="$emit('saving-change',$event)" />
         <div class="exercise-block__tools">
           <button type="button" class="btn btn--secondary btn--sm" @click="state.showWarmup=true">{{t('session.warmup')}}</button>

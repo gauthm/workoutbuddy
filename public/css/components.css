@@ -1100,6 +1100,16 @@
 .session-active .set-row--warmup .set-row__num { color:var(--color-warning); }
 .set-row__effort { grid-column:2 / 5; display:flex; gap:.5rem; align-items:center; font-size:.75rem; color:var(--color-text-muted); }
 .session-active .set-row__effort .set-row__input--rpe { width:65px; grid-column:auto; grid-row:auto; }
+.set-adjustment {
+  display:grid; gap:.3rem; padding:.75rem; margin:.5rem .6rem;
+  background:var(--color-surface-2); border:1px solid var(--color-border);
+  border-inline-start:3px solid var(--color-primary); border-radius:var(--radius-sm);
+  font-size:.85rem;
+}
+.set-adjustment p { color:var(--color-text-muted); }
+.set-adjustment .set-adjustment__target { color:var(--color-text); font-weight:600; }
+.set-adjustment__actions { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.15rem; }
+.set-adjustment__actions .btn { min-height:44px; }
 .exercise-block__tools { display:flex; flex-wrap:wrap; gap:.5rem; padding:.75rem; }
 .exercise-block__tools .btn { min-height:44px; flex:1; }
 .exercise-block__metric { padding:0 .75rem .75rem; color:var(--color-text-muted); font-size:.75rem; }

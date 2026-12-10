@@ -7,7 +7,7 @@
 - [Finish, abandon, or reset](#finish-abandon-or-reset)
 - [Exercise help](#exercise-help)
 - [Compare performance](#compare-performance)
-- [Proposed adjustment for the next set](#proposed-adjustment-for-the-next-set)
+- [Adjust the next set](#adjust-the-next-set)
 - [Progression calculation](#progression-calculation)
 - [Starting and adjusting loads](#starting-and-adjusting-loads)
 - [Programming guidelines](#programming-guidelines)
@@ -62,27 +62,24 @@ one-repetition maximum (1RM) in kilograms. Epley is the default formula. The sel
 advanced settings also applies to the display. For one repetition, the estimate is the recorded
 weight. The column shows a dash for sets without external load and exercises with resistance bands.
 
-## Proposed adjustment for the next set
+## Adjust the next set
 
-After confirming a working set, compare its estimated 1RM with the 1RM of the goal shown for that
-set. Use the lower end of a repetition range and the same formula on both sides. A lower result
-can reflect fatigue, a deliberate early stop, or an overestimated target. Offer an optional
-adjustment for the next unconfirmed working set of the same exercise.
+When a confirmed working set falls below its target, a suggestion can appear above the next
+working set of the same exercise. **Apply** fills its editable load and rep fields. **Keep target**
+closes the suggestion and preserves your input. Confirm the set after performing it.
 
-1. Keep the minimum repetition goal. Invert the achieved 1RM for that goal plus two repetitions
-   to allow a margin. Round down to the highest available load at or below both the calculated
-   load and the load just used.
-2. Use repetitions directly for bodyweight exercises, bands, or formulas outside the supported
-   conversion range. If the set missed the repetition minimum, or if no suitable load is
-   available after a miss, suggest one fewer rep than the recorded set, bounded at one rep and
-   capped at the original repetition goal.
-3. Show the previous result and the proposed load and reps beside the next row. Accepting the
-   proposal fills that row with editable values. Keep a draft intact until the user applies
-   the proposal. Recompute the suggestion if the previous set is corrected or undone.
+The comparison uses the selected 1RM formula and the lower end of the repetition range. An applied
+suggestion becomes the target used to evaluate that set. To leave a two-rep margin, the app checks
+which available loads would reach the minimum reps plus two within the achieved 1RM. It selects the
+highest qualifying load up to the load just used and below the target load. For bodyweight, bands,
+or sets outside the 1RM comparison range, it compares repetitions directly. If no suitable load can
+be calculated after a miss, it suggests one fewer rep than performed, bounded at one and capped at
+the repetition goal. Correcting or undoing the previous set updates or removes the suggestion.
 
 For example, the goal is 20 kg × 8–12 and the result is 20 kg × 6, for an Epley estimate of
 24 kg versus a 25.33 kg goal. The load corresponding to 10 reps at that estimate is 18 kg.
-If available, the next-set suggestion is 18 kg × 8. This adjustment is scoped to the next set.
+If available, the next-set suggestion is 18 kg × 8. A suggestion applies to one next set in the
+open workout. Like other unconfirmed inputs, an applied suggestion may be lost on reload.
 Confirmed results remain the input to progression between workouts. The two-rep margin is a
 design choice informed by the use of repetitions in reserve to manage effort.
 [ACSM position stand](https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/)

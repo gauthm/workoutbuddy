@@ -38,6 +38,7 @@ Exercise progress carries across programs; new compatible variations can use a c
 The rest timer runs between sets and exercises until the final set of the workout.
 Within each exercise, validate working sets in order.
 The set column and personal record notification show the same estimated 1RM.
+When a working set falls below its target, the next set can show an optional adjustment.
 The rest-complete notice dismisses itself after five seconds.
 Choose sound and vibration independently under **Settings → Session**.
 A single update banner can save settings and equipment before reloading; failed saves keep your input.

@@ -13,8 +13,9 @@ export default {
     setNumber: { type: Number, required: true }, isNew: { type: Boolean, default: false },
     restSeconds: { type: Number, default: 90 }, rmApplicable: { type: Boolean, default: true },
     isWarmup: { type: Boolean, default: false }, isCurrent: { type: Boolean, default: false },
+    adjustment: { type: Object, default: null },
   },
-  emits: ['validated', 'reverted', 'rest-start', 'saving-change'],
+  emits: ['validated', 'reverted', 'rest-start', 'saving-change', 'adjustment-choice'],
   setup(props, { emit }) {
     const store = inject('store')
     const local = reactive({weight_kg: props.set.weight_kg ?? props.targetWeight,
@@ -26,6 +27,13 @@ export default {
     watch(() => [props.targetWeight, props.targetReps], ([weight,reps]) => {
       if (props.isNew && !local.touched) {local.weight_kg = weight; local.reps = reps}
     })
+    function applyAdjustment() {
+      if (local.saving || !props.adjustment) return
+      local.weight_kg = props.adjustment.weight_kg
+      local.reps = props.adjustment.reps
+      local.touched = true
+      emit('adjustment-choice', true)
+    }
     async function validate() {
       if (local.saving || awaitingPreviousSet.value || (done.value && !dirty.value)) return
       const weight = Number(local.weight_kg), reps = Number(local.reps)
@@ -69,9 +77,22 @@ export default {
       const estimate = savedEstimate ?? estimate1RM(Number(local.weight_kg), Number(local.reps), store.getSetting('rm_formula', 'epley'))
       return format1RM(estimate, i18n.locale)
     })
-    return {local, done, dirty, awaitingPreviousSet, validate, revert, oneRM, t, showRpe: () => store.getSetting('show_rpe_field', false)}
+    return {local, done, dirty, awaitingPreviousSet, applyAdjustment, validate, revert, oneRM, t, showRpe: () => store.getSetting('show_rpe_field', false)}
   },
   template: `
+    <aside v-if="adjustment" class="set-adjustment" :aria-label="t('session.set_adjustment_title', {n:displayNumber ?? setNumber})">
+      <strong>{{ t('session.set_adjustment_title', {n:displayNumber ?? setNumber}) }}</strong>
+      <p>{{ adjustment.achievedReps < adjustment.goalReps
+        ? t('session.set_adjustment_reps_reason', {done:adjustment.achievedReps, goal:adjustment.goalReps})
+        : t('session.set_adjustment_rm_reason') }}</p>
+      <p class="set-adjustment__target">{{ adjustment.weight_kg > 0
+        ? t('session.set_adjustment_load', {weight:adjustment.weight_kg, reps:adjustment.reps})
+        : t('session.set_adjustment_reps', {reps:adjustment.reps}) }}</p>
+      <div class="set-adjustment__actions">
+        <button type="button" class="btn btn--primary btn--sm" :disabled="local.saving" @click="applyAdjustment()">{{ t('session.set_adjustment_apply') }}</button>
+        <button type="button" class="btn btn--secondary btn--sm" :disabled="local.saving" @click="$emit('adjustment-choice', false)">{{ t('session.set_adjustment_keep') }}</button>
+      </div>
+    </aside>
     <form class="set-row" :class="{'set-row--done': done && !dirty, 'set-row--current': isCurrent && !done, 'set-row--rpe': showRpe(), 'set-row--warmup': isWarmup}" @submit.prevent="validate()">
       <span class="set-row__num" :title="isWarmup ? t('session.warmup') : t('session.col_set')">{{ isWarmup ? t('session.warmup_short') : (displayNumber ?? setNumber) }}</span>
       <input class="set-row__input" type="number" inputmode="decimal" step="any" min="0" required

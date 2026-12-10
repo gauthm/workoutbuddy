@@ -3,6 +3,7 @@ export const SUITES=['programs','sessions','history','equipment','settings','dat
 const rules=[
  [/^public\/js\/views\/DashboardView\.js$/,['dashboard']],
  [/^public\/js\/utils\/screenWakeLock\.js$/,['settings']],
+ [/^public\/js\/utils\/nextSetTarget\.js$/,['sessions']],
  [/^public\/js\/components\/exercises\/(?:ExerciseMotion|ExerciseDetailView)\.js$/,['exercises','sessions','motion']],
  [/^public\/js\/components\/session\/(?:ExerciseHelp|ExerciseBlock)\.js$/,['sessions','motion']],
  [/^src\/routes\/(?:programs|templates)\.js$|^src\/services\/program(?:Generator|Planner|ExerciseCatalog|Lifecycle|WeeklyProgress)\.js$|^public\/js\/(?:components\/programs\/|utils\/programMuscles)/,['programs','sessions','history']],

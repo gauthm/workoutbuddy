@@ -16,6 +16,7 @@ test('docs alone select no browser tests and several domains combine without dup
 
 test('dashboard and journey changes remain in their domains',()=>{
  assert.deepEqual(selectSuites(['public/js/views/DashboardView.js']),['dashboard'])
+ assert.deepEqual(selectSuites(['public/js/utils/nextSetTarget.js']),['sessions'])
  assert.deepEqual(selectSuites(['tests/e2e/exercises.spec.js']),['exercises'])
  assert.deepEqual(selectSuites(['public/js/components/calendar/CalendarView.js']),['programs','sessions','history','dashboard'])
  assert.deepEqual(selectSuites(['public/sw.js']),['updates'])
@@ -37,6 +38,7 @@ test('Node selection: documentation, frontend, transitive imports and explicit f
  assert.deepEqual(selectNodeTests(['tests/unit/date.test.js']),['tests/unit/date.test.js'])
  assert.ok(selectNodeTests(['src/services/rmCalculator.js']).includes('tests/unit/rmCalculator.test.js'))
  assert.ok(selectNodeTests(['public/js/utils/rm.js']).includes('tests/unit/rmCalculator.test.js'))
+ assert.deepEqual(selectNodeTests(['public/js/utils/nextSetTarget.js']),['tests/unit/nextSetTarget.test.js'])
  assert.deepEqual(selectNodeTests(['scripts/pre-push.js']),['tests/unit/e2eSelection.test.js'])
 })
 test('Node selection: API domains and conservative global dependency fallback',()=>{
