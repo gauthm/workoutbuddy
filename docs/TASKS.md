@@ -87,8 +87,10 @@ headers. Its empty seed is ready for the first authenticated API request.
 The Zero Trust Access application is active. The staging Worker is configured
 with its team domain, AUD tag and the allowed account. Unauthenticated HTML
 and API requests still redirect to Access, and the published signing keys
-are compatible. A signed-in browser check remains for login, logout and
-expiry on this deployment.
+are compatible. After correcting the Worker signing-key fetch in `de59584`,
+the user confirmed sign-in, exercise photos, a setting saved across reload,
+and Access reauthentication after logout. Expiry during an active PWA session
+and the final restore rehearsal remain pending.
 
 1. **Prove the HTTP and SQL path.** Route `/api/v1` through the Worker to the
    single Durable Object and try the documented Node HTTP bridge with Express in
