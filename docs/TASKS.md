@@ -4,16 +4,7 @@
 
 This file tracks pending work. Completed plans and validation results remain in Git.
 
-## Confirm the production browser session
+## Optional Cloudflare follow-up
 
-The production Worker runs on the account's `workers.dev` subdomain.
-The VPS JSON export was restored into the production Durable Object and
-compared field by field by reading it back. The VPS and its private
-pre-migration SQLite backup remain available for recovery. The staging
-environment has been retired.
-
-Confirm that the owner's Access session opens the production dashboard and
-that the imported program and workout history appear. Verify session expiry
-in the PWA when practical. Use the
-[Cloudflare deployment guide](DEPLOYMENT_CLOUDFLARE.md) for deployment, recovery
-and rollback.
+Verify Access session expiry in an already-open production PWA when practical.
+See the [Cloudflare deployment guide](DEPLOYMENT_CLOUDFLARE.md).
