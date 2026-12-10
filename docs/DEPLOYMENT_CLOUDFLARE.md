@@ -6,14 +6,14 @@ The Cloudflare distribution uses Workers Static Assets and one SQLite-backed
 Durable Object. Cloudflare Access protects browser sessions, and the Worker
 verifies the signed Access assertion before forwarding API requests. The
 application calendar uses the configured timezone and stored timestamps stay
-in UTC. The existing VPS remains the live deployment until staging and the
-cutover checks pass. See [current validation](TASKS.md).
+in UTC. Keep the existing instance available for backup and rollback during
+a cutover. See [current validation](TASKS.md).
 
 ## Requirements
 
 - Node.js 24 LTS and dependencies from the repository lockfile.
-- A Cloudflare account with Workers, a `workers.dev` subdomain for staging,
-  and Zero Trust enabled for Access. The production hostname must be in a
+- A Cloudflare account with Workers, a `workers.dev` subdomain,
+  and Zero Trust enabled for Access. A custom hostname must be in a
   Cloudflare-managed zone for the Custom Domain procedure below.
 - Wrangler authenticated for deployment and access to manage the selected
   application's Access policy in the dashboard.
@@ -45,18 +45,19 @@ needs a tested Durable Object upgrade for existing instances. Keep the Worker
 name, class and object name stable across ordinary releases. Deploy the build
 from the current commit with both the seed and static files present.
 
-## Deploy and protect staging
+## Deploy and protect the Worker
 
-Set `WB_ORIGIN` to the exact HTTPS staging URL, with no trailing slash. The
-versioned `staging` environment uses the name `workoutbuddy-staging`, a
-`workers.dev` route and its own object namespace.
+Set `WB_ORIGIN` to the exact HTTPS application URL, with no trailing slash. The
+versioned configuration uses the name `workoutbuddy` and its `workers.dev`
+route. Preview URLs are disabled.
 
 ```sh
-wrangler deploy --env staging --var "PUBLIC_ORIGIN:$WB_ORIGIN"
+wrangler deploy --var "PUBLIC_ORIGIN:$WB_ORIGIN"
 ```
 
-In the Cloudflare dashboard, select **Workers & Pages → workoutbuddy-staging →
-Access** and protect the staging URL. Allow only the intended user's email.
+In the Cloudflare dashboard, protect the Worker through **Workers & Pages →
+workoutbuddy → Access** or an existing account-wide Access policy. Allow only
+the intended user's email.
 Require MFA through the configured Access policy or identity provider. Record
 the team domain and the application's AUD tag. Configure the Worker with those
 values and the same allowed email. Use the same values on subsequent deployments
@@ -73,7 +74,7 @@ Create `.generated/access.json` locally with mode `0600` using this shape.
 ```
 
 ```sh
-wrangler deploy --env staging --var "PUBLIC_ORIGIN:$WB_ORIGIN" --secrets-file .generated/access.json
+wrangler deploy --var "PUBLIC_ORIGIN:$WB_ORIGIN" --secrets-file .generated/access.json
 ```
 
 After deployment, verify in a browser that an unauthenticated API request is
@@ -87,8 +88,8 @@ only the catalog references, and a release publishes the JPEGs separately.
 
 ## Data, quotas and recovery
 
-- The **Data** settings retain JSON export and import. The first import should
-  be a rehearsal using synthetic data. Compare exports after restoration and
+- The **Data** settings retain JSON export and import. Use a disposable object
+  for synthetic rehearsals. Compare exports after restoration and
   check the active program, exercises and series. Give the larger restore its
   own quota window. A 322-session test consumed 16,437 SQLite writes on import.
   Initialization, indexes and repeated or rejected writes also contribute to
@@ -97,7 +98,7 @@ only the catalog references, and a release publishes the JPEGs separately.
 - **Back up** records a point-in-time bookmark in the Durable Object. Keep a
   portable JSON export outside Cloudflare as well. A bookmark restores the
   whole object and applies only during Cloudflare's recovery window. Use a
-  separate staging object to rehearse recovery from a bookmark.
+  separate disposable object to rehearse recovery from a bookmark.
   [Cloudflare point-in-time recovery](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/#pitr-point-in-time-recovery-api)
 - For an operator recovery, stop user writes and export the current state when
   possible. Temporarily deploy the target environment with
@@ -108,13 +109,14 @@ only the catalog references, and a release publishes the JPEGs separately.
   part of recovery, which can disconnect the POST. Reload and verify the restored
   state before reopening writes. Deploy again without the recovery flag.
 
-## Use a production hostname
+## Use a custom hostname
 
-Finish staging first. Create a separate Access application for the production
-hostname and collect its AUD tag. For the default Wrangler environment, add a
+Create an Access application for the custom hostname or confirm that an existing
+policy covers it, and collect its AUD tag. Add a
 Custom Domain route to `deploy/cloudflare/wrangler.jsonc` for the intended host,
 for example `"routes": [{"pattern":"workout.example.com","custom_domain":true}]`.
-Keep `workers_dev` and `preview_urls` disabled on production. Deploy with the
+Disable `workers_dev` when switching to the custom hostname, and keep
+`preview_urls` disabled. Deploy with the
 production origin and matching Access values. Set up and rehearse using a
 dedicated hostname before switching the live hostname if it is in use.
 [Workers Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
