@@ -1,5 +1,5 @@
 import {test,expect} from './fixtures.js'
-import {L,get,homeGym,pending,planned,trainThroughUI} from './helpers.js'
+import {L,get,homeGym,pending,planned,startThroughUI,trainThroughUI} from './helpers.js'
 import {readFileSync} from 'node:fs'
 const en=JSON.parse(readFileSync(new URL('../../public/locales/en.json',import.meta.url),'utf8'))
 async function language(page,lang){
@@ -105,6 +105,41 @@ test('language changes translate program, workout and record names without alter
  await page.evaluate(async()=>{const {i18n}=await import('/js/i18n.js');await i18n.setLocale('fr')})
  await expect(page.getByRole('heading',{name:ex.name_fr,exact:true})).toBeVisible()
 })
+test('worked muscles are localized and highlighted in the catalog and workout help',async({page,request})=>{
+ const catalogMap=page.locator('.exercise-muscles')
+ const diagram=catalogMap.getByRole('img',{name:L('exercises.muscle_diagram'),exact:true})
+ await page.goto('/#/exercises/dumbbell_bench_press')
+ await expect(catalogMap.locator('.exercise-muscles__group--primary li')).toHaveText([L('muscles.chest')])
+ await expect(catalogMap.locator('.exercise-muscles__group--secondary li')).toHaveText([L('muscles.shoulders'),L('muscles.triceps')])
+ await expect(diagram).toBeVisible()
+ await expect.poll(()=>diagram.evaluate(canvas=>{
+  const context=canvas.getContext('2d')
+  return [[74,62],[214,81],[194,151]].map(([x,y])=>Array.from(context.getImageData(x*2,y*2,1,1).data))
+ })).toEqual([[227,93,72,255],[38,143,191,255],[155,169,185,255]])
+ await catalogMap.screenshot({path:test.info().outputPath('worked-muscles.png')})
+ await page.evaluate(async()=>{const {i18n}=await import('/js/i18n.js');await i18n.setLocale('en')})
+ await expect(catalogMap.getByRole('heading',{name:en['exercises.worked_muscles'],exact:true})).toBeVisible()
+ await expect(catalogMap.locator('.exercise-muscles__group--primary li')).toHaveText(['Chest'])
+ await page.evaluate(async()=>{const {i18n}=await import('/js/i18n.js');await i18n.setLocale('fr')})
+
+ await startThroughUI(page,await planned(request))
+ const [active]=(await get(request,'/sessions?status=in_progress')).sessions
+ const [first]=(await get(request,`/sessions/${active.id}`)).exercises
+ await page.goto(`/#/exercises/${first.exercise_id}`)
+ await expect(diagram).toBeVisible()
+ const catalogMuscles=await catalogMap.locator('li').allTextContents()
+ const catalogDrawing=await diagram.evaluate(canvas=>canvas.toDataURL())
+
+ await page.goto('/#/session')
+ await page.locator('.exercise-block--active').getByRole('button',{name:L('session.help'),exact:true}).click()
+ const helpMap=page.getByRole('dialog').locator('.exercise-muscles')
+ await expect(helpMap.locator('li')).toHaveText(catalogMuscles)
+ const helpDiagram=helpMap.getByRole('img',{name:L('exercises.muscle_diagram'),exact:true})
+ await expect(helpDiagram).toBeVisible()
+ expect(await helpDiagram.evaluate(canvas=>canvas.toDataURL())).toBe(catalogDrawing)
+ await helpMap.screenshot({path:test.info().outputPath('worked-muscles-in-workout.png')})
+})
+
 test('excluding an exercise persists after reload and updates the counter',async({page,request})=>{
  await page.goto('/#/exercises')
  const available=(await get(request,'/exercises?excluded=0')).exercises.length

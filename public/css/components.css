@@ -427,6 +427,25 @@
 .instruction-list { padding-left: 1.25rem; }
 .instruction-list li { margin-bottom: 0.4rem; font-size: 0.9rem; line-height: 1.5; }
 
+.exercise-muscles__content {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem 1rem;
+  padding: 0.8rem; border: 1px solid var(--color-border);
+  border-radius: var(--radius-md); background: var(--color-surface-2);
+}
+.exercise-muscles__legend { flex: 1 1 7.5rem; min-width: 0; align-self: start; }
+.exercise-muscles__group + .exercise-muscles__group { margin-top: 0.75rem; }
+.exercise-muscles__group h4 { display: flex; align-items: center; gap: 0.45rem; font-size: 0.83rem; }
+.exercise-muscles__group h4::before {
+  content: ''; width: 0.7rem; height: 0.7rem; flex: 0 0 0.7rem; border-radius: 0.2rem;
+  background: var(--muscle-primary);
+}
+.exercise-muscles__group--secondary h4::before { background: var(--muscle-secondary); }
+.exercise-muscles__group ul { padding-inline-start: 1.15rem; margin-top: 0.3rem; font-size: 0.85rem; line-height: 1.5; }
+.exercise-muscles__diagram { flex: 1 1 11rem; min-width: 0; margin: 0; display: grid; justify-items: center; }
+.exercise-muscles__diagram canvas, .exercise-muscles__views { width: min(100%, 11rem); }
+.exercise-muscles__diagram canvas { display: block; height: auto; }
+.exercise-muscles__views { display: grid; grid-template-columns: repeat(2, 1fr); text-align: center; font-size: 0.75rem; color: var(--color-text-muted); }
+
 .history-session    { margin-bottom: 0.75rem; }
 .history-session__date { font-size: 0.8rem; color: var(--color-text-muted); margin-bottom: 0.2rem; }
 .history-session__sets { display: flex; flex-wrap: wrap; gap: 0.4rem; }

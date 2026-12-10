@@ -1,8 +1,9 @@
 import ExerciseMotion from './ExerciseMotion.js'
+import ExerciseMuscles from './ExerciseMuscles.js'
 import { reactive, onMounted, inject } from '/vendor/vue.esm-browser.prod.js'
 import { exercises as api } from '../../api.js'
 import { estimate1RM } from '../../utils/rm.js'
-import { t, tm, exerciseName, exerciseInstructions } from '../../i18n.js'
+import { t, exerciseName, exerciseInstructions } from '../../i18n.js'
 import PageHeader     from '../layout/PageHeader.js'
 import LoadingSpinner from '../common/LoadingSpinner.js'
 import ErrorBanner    from '../common/ErrorBanner.js'
@@ -10,7 +11,7 @@ import ErrorBanner    from '../common/ErrorBanner.js'
 export default {
   name: 'ExerciseDetailView',
   props: { id: { type: String, required: true } },
-  components: { PageHeader, LoadingSpinner, ErrorBanner, ExerciseMotion },
+  components: { PageHeader, LoadingSpinner, ErrorBanner, ExerciseMotion, ExerciseMuscles },
 
   setup(props) {
     const router = inject('router')
@@ -55,7 +56,7 @@ export default {
       return { rm: estimate1RM(bestSet.weight_kg, bestSet.reps, formula), set: bestSet }
     }
 
-    return { state, load, router, t, tm, exerciseName, exerciseInstructions, lastRM }
+    return { state, load, router, t, exerciseName, exerciseInstructions, lastRM }
   },
 
   template: `
@@ -69,15 +70,7 @@ export default {
         <template v-else-if="state.exercise">
           <ExerciseMotion v-if="state.exercise.image_paths.length" :paths="state.exercise.image_paths" :name="exerciseName(state.exercise)" />
 
-          <!-- Muscles -->
-          <section class="detail-section">
-            <h3 class="detail-section__title">{{ t('exercises.primary') }}</h3>
-            <p>{{ state.exercise.primary_muscles.map(m => tm(m)).join(', ') }}</p>
-            <template v-if="state.exercise.secondary_muscles.length">
-              <h3 class="detail-section__title" style="margin-top:0.5rem">{{ t('exercises.secondary') }}</h3>
-              <p>{{ state.exercise.secondary_muscles.map(m => tm(m)).join(', ') }}</p>
-            </template>
-          </section>
+          <ExerciseMuscles :primary="state.exercise.primary_muscles" :secondary="state.exercise.secondary_muscles" />
 
           <!-- Equipment -->
           <section v-if="state.exercise.equipment_required.length" class="detail-section">

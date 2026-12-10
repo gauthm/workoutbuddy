@@ -6,7 +6,6 @@ This file tracks pending work. Completed plans and validation results remain in 
 
 ## Active workout improvements
 
-- [ ] List worked muscles and highlight them on a body diagram in exercise details, both in the catalog and during a workout.
 - [ ] Show the same estimated RM in the workout set column and personal-record dialog, using a common strength-training convention.
 - [ ] Propose how to adjust the next set's target when the achieved RM falls below the target.
 - [ ] Propose a short, equipment-free warm-up of two to five minutes at workout start, tailored to the planned movements, with optional cardio intervals and an expandable panel before the first exercise.

@@ -1,10 +1,11 @@
 import ExerciseMotion from '../exercises/ExerciseMotion.js'
+import ExerciseMuscles from '../exercises/ExerciseMuscles.js'
 import { estimate1RM, rmTable } from '../../utils/rm.js'
 import { t, exerciseName, exerciseInstructions } from '../../i18n.js'
 import { useDialog } from '../../utils/dialog.js'
 
 export default {
-  name: 'ExerciseHelp', components:{ExerciseMotion},
+  name: 'ExerciseHelp', components:{ExerciseMotion, ExerciseMuscles},
   props: {
     exercise:      { type: Object, required: true },
     lastWeight:    { type: Number, default: 0 },
@@ -40,6 +41,7 @@ export default {
         </div>
 
         <ExerciseMotion v-if="exercise.image_paths?.length" :paths="exercise.image_paths" :name="exerciseName(exercise)" :max-height="180" />
+        <ExerciseMuscles :primary="exercise.primary_muscles" :secondary="exercise.secondary_muscles" />
 
         <!-- Instructions -->
         <div v-if="exerciseInstructions(exercise, false)?.length" class="detail-section">

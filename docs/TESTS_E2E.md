@@ -108,7 +108,8 @@ JSON download, RESET confirmation, reset/import and resumption, rollback on inva
 
 Search, filters, equipment availability, return from details, exclusion and counter;
 pinned catalog controls and overlay filters without layout shifts; per-dumbbell weight instructions
-across the entire catalog, in French and English.
+across the entire catalog, in French and English; localized muscle lists and matching front-and-back
+highlights in exercise details and workout help.
 
 ### `motion.spec.js`
 

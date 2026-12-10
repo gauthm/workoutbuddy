@@ -32,6 +32,7 @@ Browser libraries are pinned to Vue 3.5.44 and Chart.js 4.6.1. Rerun
 Libraries and photos are installed once, then served locally.
 Catalog tabs and search stay visible while scrolling, with filters expanding over the list.
 Exercise photos appear after full decoding, avoiding blurry progressive previews on slower connections.
+Exercise details and in-workout help list the primary and secondary muscles and highlight them on a front-and-back body diagram.
 On mobile, bottom navigation stays hidden while the keyboard is open. Dialog actions stay within the visible area.
 Exercise progress carries across programs; new compatible variations can use a conservative estimate from recorded performance.
 The rest timer runs between sets and exercises until the final set of the workout.

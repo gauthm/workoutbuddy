@@ -44,7 +44,7 @@ test('the same animation is available in exercise help during a workout',async({
  await expect(dialog.locator('.exercise-help__weight-entry p')).toHaveText(L('session.weight_entry_dumbbell'))
  await expect(dialog.locator('.exercise-help__starting-load li')).toHaveCount(5)
  await expect(dialog.locator('.detail-section__title')).toHaveText([
-  L('exercises.instructions'),L('session.weight_entry'),L('session.starting_load'),/Tableau RM/
+  L('exercises.worked_muscles'),L('exercises.instructions'),L('session.weight_entry'),L('session.starting_load'),/Tableau RM/
  ])
  await page.evaluate(async()=>{const {i18n}=await import('/js/i18n.js');await i18n.setLocale('en')})
  await expect(dialog.getByRole('heading',{name:'Weight to enter',exact:true})).toHaveCount(1)

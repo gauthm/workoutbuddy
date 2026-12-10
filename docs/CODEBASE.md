@@ -72,6 +72,7 @@ All files below are in `src/routes/`.
 | Navigation and shared components | `js/components/layout/`, `js/components/common/` |
 | Sticky catalog tabs/search and overlay filter panel | `js/components/exercises/ExerciseListView.js`, `ExerciseFilter.js`, `.exercise-toolbar` in `css/components.css`; `tests/e2e/exercises.spec.js` |
 | Exercises, pain, filters | `js/components/exercises/` (`ExerciseMotion.js` for animated photos shown only after full decoding, with loading and failure handling) |
+| Primary and secondary muscle lists and body diagram in exercise details and workout help | `js/components/exercises/ExerciseMuscles.js`, `ExerciseDetailView.js`, `js/components/session/ExerciseHelp.js` |
 | Inventory and equipment registry | `js/components/equipment/` (`EquipmentEditor.js`, `inventoryCatalog.js`) |
 | Questionnaire, goal-titled card and single-active-program reminder | `js/components/programs/` |
 | Workout, ordered working-set validation, history and rest between exercises with auto-dismissed completion notices | `js/components/session/`, `js/timer-worker*.js` |
