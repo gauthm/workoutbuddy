@@ -79,7 +79,8 @@ questionnaire choices.
 ### `sessions.spec.js`
 
 Set validation in order, undo, resumption after reload and restart, full workout, next target for
-the same exercise, request interrupted before/after write without duplication, retry
+the same exercise, matching localized 1RM in sets and record notices, previous-workout 1RM,
+request interrupted before/after write without duplication, retry
 conflict, completion blocked during save, lost completion/cancellation responses, abrupt
 shutdown, continue/leave without saving; rest between exercises, automatic rest notice dismissal, independent sound and vibration settings,
 no rest after the final set of the workout, and localized active-workout conflicts.

@@ -1,6 +1,6 @@
 import { reactive, inject, onMounted, computed } from '/vendor/vue.esm-browser.prod.js'
 import { i18n, t, exerciseName } from '../../i18n.js'
-import { estimate10RM } from '../../utils/rm.js'
+import { estimate1RM, format1RM } from '../../utils/rm.js'
 import SetRow from './SetRow.js'
 import ExerciseHelp from './ExerciseHelp.js'
 import ModalDialog from '../common/ModalDialog.js'
@@ -36,7 +36,11 @@ export default {
     const previousSets=computed(()=>(previousSession.value?.sets || []).filter(s=>s.is_completed && !s.is_warmup)
       .slice().sort((a,b)=>(a.set_number || 0)-(b.set_number || 0)))
     const rmApplicable=computed(()=>!props.exerciseDetail?.equipment_required?.includes('resistance_band'))
-    const previousRM=set=>rmApplicable.value ? estimate10RM(Number(set.weight_kg),Number(set.reps),store.getSetting('rm_formula','epley')) || '—' : '—'
+    function previousRM(set) {
+      if (!rmApplicable.value) return '—'
+      const estimate = estimate1RM(Number(set.weight_kg), Number(set.reps), store.getSetting('rm_formula', 'epley'))
+      return format1RM(estimate, i18n.locale) ?? '—'
+    }
     const previousDate=computed(()=>formatDate(previousSession.value?.scheduled_date,i18n.locale === 'en' ? 'en-GB' : 'fr-FR'))
     const lastCompleted=computed(()=>workRows.value.filter(r=>r.set.is_completed).at(-1)?.set)
     const nextWeight=()=>lastCompleted.value?.weight_kg ?? props.targetWeight
@@ -80,7 +84,7 @@ export default {
         <details v-if="explanation()" class="exercise-block__explanation">
           <summary>{{t('session.why_target')}}</summary><p>{{explanation()}}</p>
         </details>
-        <div class="set-row-header"><span>{{t('session.col_set')}}</span><span>{{t('session.col_kg')}}</span><span>{{t('session.col_reps')}}</span><span :title="t('session.10rm_hint')">{{t('session.10rm_label')}}</span><span>{{t('session.col_done')}}</span></div>
+        <div class="set-row-header"><span>{{t('session.col_set')}}</span><span>{{t('session.col_kg')}}</span><span>{{t('session.col_reps')}}</span><span :title="t('session.1rm_hint')">{{t('session.1rm_label')}}</span><span>{{t('session.col_done')}}</span></div>
         <SetRow v-for="row in state.rows" :key="row.key" :set="row.set" :session-exercise-id="sessionExercise.id"
           :target-weight="row.set.is_warmup ? 0 : nextWeight()" :target-reps="row.set.is_warmup ? 8 : nextReps()"
           :set-number="row.set.set_number" :display-number="rowNumber(row)" :is-new="!row.set.id" :is-warmup="!!row.set.is_warmup"
@@ -91,7 +95,7 @@ export default {
         </div>
         <table v-if="previousSets.length" class="exercise-previous">
           <caption>{{ t('session.previous_session') }} <span>{{ previousDate }}</span></caption>
-          <thead><tr><th scope="col">{{t('session.col_set')}}</th><th scope="col">{{t('session.col_kg')}}</th><th scope="col">{{t('session.col_reps')}}</th><th scope="col" :title="t('session.10rm_hint')">{{t('session.10rm_label')}}</th></tr></thead>
+          <thead><tr><th scope="col">{{t('session.col_set')}}</th><th scope="col">{{t('session.col_kg')}}</th><th scope="col">{{t('session.col_reps')}}</th><th scope="col" :title="t('session.1rm_hint')">{{t('session.1rm_label')}}</th></tr></thead>
           <tbody><tr v-for="(set,index) in previousSets" :key="set.set_id || set.id || index">
             <th scope="row">{{set.set_number || index + 1}}</th><td>{{set.weight_kg}}</td><td>{{set.reps}}</td><td>{{previousRM(set)}}</td>
           </tr></tbody>

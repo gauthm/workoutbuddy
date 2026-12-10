@@ -56,8 +56,10 @@ without added weight and choose an easier variation if needed.
 
 ## Compare performance
 
-The most recent session for the same exercise appears in a separate table. A 10RM column compares
-performance using the selected formula; formulas are explained in advanced settings.
+The set column, personal record notification and previous-workout table display the estimated
+one-repetition maximum (1RM) in kilograms. Epley is the default formula. The selected formula in
+advanced settings also applies to the display. For one repetition, the estimate is the recorded
+weight. The column shows a dash for sets without external load and exercises with resistance bands.
 
 ## Progression calculation
 

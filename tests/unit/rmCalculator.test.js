@@ -1,4 +1,4 @@
-import { estimate10RM as client10RM } from '../../public/js/utils/rm.js'
+import { estimate10RM as client10RM, estimate1RM as client1RM, format1RM } from '../../public/js/utils/rm.js'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { estimate1RM, rmTable, FORMULAS, estimate10RM } from '../../src/services/rmCalculator.js'
@@ -57,4 +57,16 @@ it('client and server 10RM agree for all five formulas and invalid inputs',()=>{
     assert.equal(client10RM(weight,reps,formula),estimate10RM(weight,reps,formula))
     assert.ok(Number.isFinite(client10RM(weight,reps,formula)))
   }
+})
+
+it('set previews agree with server record estimates, including fractional single-rep loads', () => {
+  for (const formula of Object.keys(FORMULAS)) {
+    for (const [weight, reps] of [[17.625, 1], [60, 8], [0, 10]]) {
+      assert.equal(client1RM(weight, reps, formula), estimate1RM(weight, reps, formula))
+    }
+  }
+  assert.equal(format1RM(74.48, 'fr'), '74,48')
+  assert.equal(format1RM(74.48, 'en'), '74.48')
+  assert.equal(format1RM(0, 'fr'), null)
+  assert.equal(format1RM(Infinity, 'fr'), null)
 })

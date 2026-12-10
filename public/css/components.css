@@ -561,7 +561,7 @@
 }
 .exercise-selector__item:active { background: var(--color-surface-2); }
 
-/* ── SetRow — layout # / KG / REPS / 10RM ─────────────────── */
+/* ── SetRow — layout # / KG / REPS / 1RM ──────────────────── */
 .set-row {
   display: grid;
   /* columns: number | kg+tooltip | reps | 10rm | [rpe] | button */
@@ -588,7 +588,7 @@
 .set-row__input--reps { width: 52px; }
 .set-row__input--rpe  { width: 52px; font-size: 0.8rem; }
 
-.set-row__10rm {
+.set-row__1rm {
   font-size: 0.78rem; color: var(--color-text-muted);
   text-align: center; font-variant-numeric: tabular-nums;
   white-space: nowrap;

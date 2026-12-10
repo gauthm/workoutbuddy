@@ -37,6 +37,7 @@ On mobile, bottom navigation stays hidden while the keyboard is open. Dialog act
 Exercise progress carries across programs; new compatible variations can use a conservative estimate from recorded performance.
 The rest timer runs between sets and exercises until the final set of the workout.
 Within each exercise, validate working sets in order.
+The set column and personal record notification show the same estimated 1RM.
 The rest-complete notice dismisses itself after five seconds.
 Choose sound and vibration independently under **Settings → Session**.
 A single update banner can save settings and equipment before reloading; failed saves keep your input.

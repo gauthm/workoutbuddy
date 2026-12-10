@@ -201,7 +201,7 @@ export default {
                   <dt>{{ t('settings.rm_name_' + formula) }}</dt><dd>{{ t('settings.rm_description_' + formula) }}</dd>
                 </template>
               </dl>
-              <p>{{ t('settings.rm_help_10rm') }}</p>
+              <p>{{ t('settings.rm_help_session') }}</p>
               <p>{{ t('settings.rm_help_limits') }}</p>
               </details>
             </div>

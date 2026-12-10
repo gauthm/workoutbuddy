@@ -55,6 +55,6 @@ test('light theme: completed workout values remain readable',async({page,request
  await row.getByRole('button',{name:/Valider la série/}).click()
  await expect(row.getByRole('button',{name:/Annuler la série/})).toBeVisible()
  await expect(row.locator('input').first()).toHaveCSS('opacity','1')
- for(const value of await contrast(page,['.set-row--done .set-row__input','.set-row__10rm','.exercise-block__subtitle']))expect(value.contrast,value.selector).toBeGreaterThanOrEqual(4.5)
+ for(const value of await contrast(page,['.set-row--done .set-row__input','.set-row__1rm','.exercise-block__subtitle']))expect(value.contrast,value.selector).toBeGreaterThanOrEqual(4.5)
  await page.screenshot({path:info.outputPath('session-light.png'),fullPage:true})
 })

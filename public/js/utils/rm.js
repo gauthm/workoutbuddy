@@ -10,10 +10,14 @@ export const FORMULAS = {
 }
 
 export function estimate1RM(weightKg, reps, formula = 'epley') {
-  if (!weightKg || weightKg <= 0 || !reps || reps <= 0) return 0
-  if (reps === 1) return weightKg
+  if (!Number.isFinite(weightKg) || weightKg <= 0 || !Number.isInteger(reps) || reps <= 0) return 0
   const fn = FORMULAS[formula] || FORMULAS.epley
-  return Math.round(fn(weightKg, reps) * 100) / 100
+  return Math.round((reps === 1 ? weightKg : fn(weightKg, reps)) * 100) / 100
+}
+
+export function format1RM(value, locale) {
+  if (!Number.isFinite(value) || value <= 0) return null
+  return value.toLocaleString(locale, { maximumFractionDigits: 2, useGrouping: false })
 }
 
 // Invert the selected formula, keeping the original weight convention (e.g. per dumbbell).

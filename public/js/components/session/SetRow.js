@@ -1,8 +1,8 @@
 import { reactive, inject, computed, watch } from '/vendor/vue.esm-browser.prod.js'
 import { sets as api } from '../../api.js'
-import { estimate10RM } from '../../utils/rm.js'
+import { estimate1RM, format1RM } from '../../utils/rm.js'
 import { prepareRestSound } from '../../utils/restSound.js'
-import { t } from '../../i18n.js'
+import { i18n, t } from '../../i18n.js'
 
 export default {
   name: 'SetRow',
@@ -43,7 +43,11 @@ export default {
         const result = props.isNew
           ? await api.create(props.sessionExerciseId, {...body, set_number: props.setNumber, is_warmup: props.isWarmup})
           : await api.update(props.set.id, body)
-        if (result._new_pr) store.showToast(t('session.pr_toast', {weight: result.weight_kg, reps: result.reps, rm: result._estimated_1rm}), 'success', 5000)
+        if (result._new_pr) {
+          const rm = props.rmApplicable ? format1RM(result._estimated_1rm, i18n.locale) : null
+          const key = rm === null ? 'session.pr_toast_without_rm' : 'session.pr_toast'
+          store.showToast(t(key, {weight: result.weight_kg, reps: result.reps, rm}), 'success', 5000)
+        }
         emit('validated', result)
         if (!wasDone) emit('rest-start', {seconds: props.isWarmup ? Math.min(props.restSeconds,60) : props.restSeconds, setId: result.id})
       } catch (error) { store.showToast(error.message === 'SET_NUMBER_EXISTS' ? t('session.set_conflict') : error.detail || error.message, 'error') }
@@ -59,12 +63,13 @@ export default {
       } catch(error) {store.showToast(error.detail || error.message,'error')}
       finally {local.saving=false;emit('saving-change',false)}
     }
-    const tenRM = computed(() => {
+    const oneRM = computed(() => {
       if (!props.rmApplicable) return null
-      const value=estimate10RM(Number(local.weight_kg),Number(local.reps),store.getSetting('rm_formula','epley'))
-      return value > 0 ? value : null
+      const savedEstimate = done.value && !dirty.value ? props.set._estimated_1rm : null
+      const estimate = savedEstimate ?? estimate1RM(Number(local.weight_kg), Number(local.reps), store.getSetting('rm_formula', 'epley'))
+      return format1RM(estimate, i18n.locale)
     })
-    return {local, done, dirty, awaitingPreviousSet, validate, revert, tenRM, t, showRpe: () => store.getSetting('show_rpe_field', false)}
+    return {local, done, dirty, awaitingPreviousSet, validate, revert, oneRM, t, showRpe: () => store.getSetting('show_rpe_field', false)}
   },
   template: `
     <form class="set-row" :class="{'set-row--done': done && !dirty, 'set-row--current': isCurrent && !done, 'set-row--rpe': showRpe(), 'set-row--warmup': isWarmup}" @submit.prevent="validate()">
@@ -73,8 +78,8 @@ export default {
         :aria-label="t('session.set_weight', {n:displayNumber ?? setNumber})" v-model.number="local.weight_kg" :disabled="local.saving" @input="local.touched = true" />
       <input class="set-row__input set-row__input--reps" type="number" inputmode="numeric" step="1" min="1" required
         :aria-label="t('session.set_reps', {n:displayNumber ?? setNumber})" v-model.number="local.reps" :disabled="local.saving" @input="local.touched = true" />
-      <output class="set-row__10rm" :title="t('session.10rm_hint')"
-        :aria-label="t('session.set_10rm', {n:displayNumber ?? setNumber, value:tenRM ?? '—'})">{{ tenRM ?? '—' }}</output>
+      <output class="set-row__1rm" :title="t('session.1rm_hint')"
+        :aria-label="t(oneRM === null ? 'session.set_1rm_unavailable' : 'session.set_1rm', {n:displayNumber ?? setNumber, value:oneRM})">{{ oneRM ?? '—' }}</output>
       <button :type="done && !dirty ? 'button' : 'submit'" class="set-row__btn" :class="{'set-row__btn--done':done && !dirty}" :disabled="local.saving || awaitingPreviousSet"
         @click="done && !dirty ? revert() : undefined"
         :aria-label="done && !dirty ? t('session.undo_set', {n:displayNumber ?? setNumber}) : done ? t('session.save_set', {n:displayNumber ?? setNumber}) : t('session.validate_set', {n:displayNumber ?? setNumber})"
