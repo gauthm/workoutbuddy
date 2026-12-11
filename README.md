@@ -45,6 +45,7 @@ When a working set falls below its target, the next set can show an optional adj
 The rest-complete notice dismisses itself after five seconds.
 Choose sound and vibration independently under **Settings → Session**.
 A single update banner can save settings and equipment before reloading; failed saves keep your input.
+JSON imports restore recognized settings and skip retired or unknown preference keys.
 See the [installation guide](docs/INSTALLATION.md) for details.
 
 ## Documentation

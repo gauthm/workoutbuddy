@@ -19,7 +19,7 @@ Installation, behavior and testing: [README.md](../README.md). Development rules
 | `src/httpApp.js` | Shared Express route mounting, HTTP validation, security and optional static serving |
 | `src/apiRoutes.js` | Shared API route map with an injected database and runtime-specific data operations |
 | `src/db/database.js` | SQLite connection |
-| `src/db/settings.js` | Settings deserialization and filtering of retired settings during export and import |
+| `src/db/settings.js` | Shared settings schema and recognized preference keys for saves, reads, export and import |
 | `src/utils/messages.js`, `src/locales/` | Backend message keys and French/English resources; French default preserves API responses and saved explanations |
 | `src/db/migrate.js`, `src/db/migrations/` | Transactional migrations; marked table rebuilds disable foreign keys temporarily and check references before commit |
 | `src/db/backup.js`, `src/db/privateStorage.js` | Private SQLite backups and permissions |

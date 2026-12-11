@@ -22,6 +22,9 @@ These features are under **Settings → Advanced settings → Data**.
 | Reset stats and history | Deletes sessions, sets, records, body weight, retained progress, and reviews; keeps programs, inventory, profile, settings, and pain areas |
 | Full reset | Deletes user data and pain areas; keeps the built-in catalog and application settings |
 
+JSON imports restore recognized preference keys and skip retired or unknown keys.
+This keeps older exports usable even when they contain preferences the current version no longer uses.
+
 ## File permissions
 
 The database, its `-wal`/`-shm`/`-journal` files, and SQLite backups receive POSIX `0600`

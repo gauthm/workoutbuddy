@@ -134,6 +134,19 @@ describe('T6.1 — Complete Settings API', () => {
 })
 
 describe('Atomic settings-page save',()=>{
+ it('rejects inherited field names without saving other changes', async () => {
+  const stored = getDb().prepare('SELECT key, value FROM settings ORDER BY key')
+  const before = stored.all()
+  const settings = { toString: 'unexpected', unit: 'lb' }
+  const update = await request(app).put('/api/v1/settings').send(settings)
+  const save = await request(app).post('/api/v1/settings/save').send({ settings })
+  for (const response of [update, save]) {
+   assert.equal(response.status, 400)
+   assert.equal(response.body.error, 'VALIDATION_ERRORS')
+  }
+  assert.deepEqual(stored.all(), before)
+ })
+
  it('saves general preferences and personal identity together and preserves unrelated data',async()=>{
   const db=getDb()
   db.prepare("UPDATE user_profile SET injury_notes='Preserve',fitness_level='intermediate',date_of_birth='1991-03-05' WHERE id=1").run()

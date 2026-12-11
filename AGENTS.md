@@ -31,10 +31,10 @@ resources, `npm start` starts the application.
 |---|---|---|
 | Runtime | Node.js | 24.x LTS |
 | HTTP | Express | 5.3.0 |
-| DB | better-sqlite3 | 13.0.3 |
+| DB | better-sqlite3 | 13.2.0 |
 | UI | Vue 3 (local file) | 3.5.44 |
 | Charts | Chart.js (local file) | 4.6.1 |
-| API tests | supertest | 7.3.1 |
+| API tests | supertest | 7.3.2 |
 | Unit tests | node:test + assert | built-in |
 
 **Never add an npm package.** Implement it manually or ask first.

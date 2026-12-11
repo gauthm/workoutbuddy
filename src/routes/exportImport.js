@@ -1,5 +1,5 @@
 import express from 'express'
-import { isRetiredSetting, readSettings } from '../db/settings.js'
+import { getSettingRule, readSettings } from '../db/settings.js'
 import { isKnownCatalogueAlias } from '../services/catalogueAliases.js'
 import { resetProfile } from '../services/profileReset.js'
 import { isIsoDate, isFiniteNumber, isBoolean } from '../services/validation.js'
@@ -398,7 +398,8 @@ export function createDataRouter(db, { backup, listBackups, mergeAliases }) {
           counts.personal_records = d.personal_records.length
         }
 
-        const settings = Object.entries(d.settings).filter(([key]) => !isRetiredSetting(key))
+        // Older backups may contain retired settings. Restore only recognized preferences.
+        const settings = Object.entries(d.settings).filter(([key]) => getSettingRule(key))
         const saveSetting = db.prepare(`
           INSERT INTO settings (key, value, updated_at)
           VALUES (?, ?, datetime('now'))

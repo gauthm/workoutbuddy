@@ -45,19 +45,20 @@ describe('T6.3 — Export / Import', () => {
     }
   })
 
-  it('exports v1 without retired fields, including any stale settings rows', async () => {
+  it('exports v1 without retired or unknown settings rows', async () => {
     const db = getDb()
     const insert = db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
     const remove = db.prepare('DELETE FROM settings WHERE key = ?')
-    for (const [key, value] of Object.entries(retiredSettings)) insert.run(key, JSON.stringify(value))
+    const obsolete = { ...retiredSettings, obsolete_setting: true, toString: 'unexpected' }
+    for (const [key, value] of Object.entries(obsolete)) insert.run(key, JSON.stringify(value))
     try {
       const res = await request(app).get('/api/v1/export')
       assert.equal(res.status, 200)
       assert.equal(res.body.version, 1)
-      for (const key of Object.keys(retiredSettings)) assert.equal(Object.hasOwn(res.body.data.settings, key), false, key)
+      for (const key of Object.keys(obsolete)) assert.equal(Object.hasOwn(res.body.data.settings, key), false, key)
       for (const field of Object.keys(retiredExportFields)) assert.equal(Object.hasOwn(res.body.data, field), false, field)
     } finally {
-      for (const key of Object.keys(retiredSettings)) remove.run(key)
+      for (const key of Object.keys(obsolete)) remove.run(key)
     }
   })
 
@@ -85,6 +86,26 @@ describe('T6.3 — Export / Import', () => {
     })
     assert.equal(res.status, 400)
     assert.equal(res.body.error, 'INVALID_IMPORT_FORMAT')
+  })
+
+  it('restores declared settings from legacy exports and skips unrecognized keys', async () => {
+    const { body: payload } = await request(app).get('/api/v1/export')
+    payload.data.settings = {
+      ...retiredSettings,
+      toString: 'unexpected',
+      obsolete_setting: true,
+      keep_screen_awake: true,
+    }
+
+    const res = await request(app).post('/api/v1/import').send(payload)
+    assert.equal(res.status, 200)
+    assert.equal(res.body.imported.settings, 1)
+    const settings = await request(app).get('/api/v1/settings')
+    assert.equal(settings.body.keep_screen_awake, true)
+    const stored = getDb().prepare('SELECT value FROM settings WHERE key = ?')
+    for (const key of Object.keys(payload.data.settings).filter(key => key !== 'keep_screen_awake')) {
+      assert.equal(stored.get(key), undefined, key)
+    }
   })
 
   it('POST /import with incorrect app → 400', async () => {
