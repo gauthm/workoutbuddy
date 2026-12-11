@@ -7,7 +7,7 @@ Durable Object. Cloudflare Access protects browser sessions, and the Worker
 verifies the signed Access assertion before forwarding API requests. The
 application calendar uses the configured timezone and stored timestamps stay
 in UTC. Keep the existing instance available for backup and rollback during
-a cutover. See [current validation](TASKS.md).
+a cutover.
 
 ## Requirements
 
@@ -95,6 +95,11 @@ alternate routes through the same Access policy, or leave them disabled. Browser
 libraries, icons and catalog images are Static Assets. A backup import needs
 only the catalog references, and a release publishes the JPEGs separately.
 [Access session management](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/)
+
+On December 11, 2026, the production release tagged `git-12480cf` returned HTTP 200
+for the authenticated settings and statistics endpoints. In disposable desktop and mobile
+Chromium contexts, removing the Access cookies from an already-open page controlled by
+the production service worker caused the next API request to return the page to the portal.
 
 ## Validate with the disposable Worker
 
