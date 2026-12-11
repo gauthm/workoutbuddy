@@ -34,13 +34,13 @@ All files below are in `src/routes/`.
 
 | Domain | File |
 | --- | --- |
-| Exercises, history, exclusions | `exercises.js` |
+| Exercises, compact catalog summaries, history, exclusions | `exercises.js` |
 | Inventory and available weights | `equipment.js` |
 | Program creation, activation, editing | `programs.js` |
 | Workout templates and exercise replacement | `templates.js` |
 | Workouts, targets, starting and completing | `sessions.js` |
 | Sets | `sets.js` |
-| Statistics and records | `stats.js` |
+| ISO weekly volume, daily best set by 1RM formula, and records | `stats.js`, `src/services/rmCalculator.js` |
 | Bodyweight | `bodyweight.js` |
 | Preferences, batch saving | `settings.js` |
 | Profile | `userProfile.js` |

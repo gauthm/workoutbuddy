@@ -1,23 +1,33 @@
 import express from 'express'
 import { EQUIPMENT_FAMILIES } from '../../public/js/components/equipment/inventoryCatalog.js'
 import { calculateAchievableLoads } from '../services/equipmentCalc.js'
+import { bestDailySets } from '../services/rmCalculator.js'
 
 const searchText = value => String(value || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").toLowerCase()
+
+function exerciseSummary(row) {
+  return {
+    id: row.id,
+    name_fr: row.name_fr,
+    name_en: row.name_en,
+    primary_muscles: JSON.parse(row.primary_muscles || '[]'),
+    secondary_muscles: JSON.parse(row.secondary_muscles || '[]'),
+    equipment_required: JSON.parse(row.equipment_required || '[]'),
+    is_custom: row.is_custom === 1,
+    is_unilateral: row.is_unilateral === 1,
+    is_excluded: row.is_excluded === 1,
+    exclusion_reason: row.exclusion_reason || null,
+  }
+}
 
 function parseExercise(row) {
   if (!row) return null
   return {
     ...row,
-    primary_muscles:    JSON.parse(row.primary_muscles    || '[]'),
-    secondary_muscles:  JSON.parse(row.secondary_muscles  || '[]'),
-    equipment_required: JSON.parse(row.equipment_required || '[]'),
+    ...exerciseSummary(row),
     instructions_fr:    JSON.parse(row.instructions_fr    || '[]'),
     instructions_en:    JSON.parse(row.instructions_en    || '[]'),
     image_paths:        JSON.parse(row.image_paths        || '[]'),
-    is_custom:    row.is_custom    === 1,
-    is_unilateral: row.is_unilateral === 1,
-    is_excluded:        (row.is_excluded || 0) === 1,
-    exclusion_reason:   row.exclusion_reason || null,
   }
 }
 
@@ -33,7 +43,12 @@ export function createExercisesRouter(db) {
       if (req.query.available !== undefined && !['0','1'].includes(req.query.available)) {
         return res.status(400).json({ error: 'INVALID_AVAILABLE_FILTER' })
       }
-      let sql = 'SELECT * FROM exercise WHERE is_custom=0'
+      const summary = req.query.summary === '1'
+      let sql = summary
+        ? `SELECT id, name_fr, name_en, primary_muscles, secondary_muscles,
+            equipment_required, is_custom, is_unilateral, is_excluded, exclusion_reason
+          FROM exercise WHERE is_custom=0`
+        : 'SELECT * FROM exercise WHERE is_custom=0'
       const params = []
 
       if (req.query.movement) {
@@ -64,7 +79,7 @@ export function createExercisesRouter(db) {
       // SQLite LIKE does not handle case folding for accented letters.
       const term = searchText(req.query.q).trim()
       const rows = db.prepare(sql).all(...params).filter(ex => !term || searchText(ex.name_fr).includes(term) || searchText(ex.name_en).includes(term))
-      let exercises = rows.map(parseExercise)
+      let exercises = rows.map(summary ? exerciseSummary : parseExercise)
       if (family) exercises = exercises.filter(ex => ex.equipment_required.some(c => family.categories.includes(c)))
       else if (req.query.equipment_family === 'bodyweight') exercises = exercises.filter(ex => !ex.equipment_required.length)
       if (req.query.available === '1') {
@@ -171,9 +186,7 @@ export function createExercisesRouter(db) {
       const rows = db.prepare(`
         SELECT
           date(s.completed_at) AS date,
-          sl.weight_kg,
-          sl.reps,
-          MAX(sl.weight_kg * (1 + sl.reps / 30.0)) AS estimated_1rm_kg
+          sl.weight_kg, sl.reps
         FROM session s
         JOIN session_exercise se ON se.session_id = s.id
         JOIN set_log sl ON sl.session_exercise_id = se.id
@@ -184,13 +197,12 @@ export function createExercisesRouter(db) {
           AND sl.reps > 0
           AND sl.weight_kg > 0
           AND date(s.completed_at) >= date('now', ? || ' days')
-        GROUP BY date(s.completed_at)
-        ORDER BY date(s.completed_at) ASC
+        ORDER BY date ASC, sl.id ASC
       `).all(req.params.id, `-${days}`)
 
-      const history = rows.map(r => ({
-        date:             r.date,
-        estimated_1rm_kg: Math.round(r.estimated_1rm_kg * 100) / 100,
+      const history = bestDailySets(rows, formula).map(row => ({
+        date: row.date,
+        estimated_1rm_kg: row.estimated_1rm_kg,
         formula
       }))
 

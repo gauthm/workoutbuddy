@@ -12,6 +12,9 @@
 
 ## Catalog and compatibility
 
+The catalog list loads a compact summary with names, muscles, equipment and exclusion state.
+The detail view loads instructions and photo references when opened.
+
 The interface and engine use only the catalog imported from free-exercise-db. Adding and editing
 custom exercises is blocked by the API. Old “Curl marteau” duplicates are linked to Hammer Curls,
 preserving sessions, sets, exclusions, and the most recent progression.

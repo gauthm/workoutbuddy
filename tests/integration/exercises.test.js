@@ -122,6 +122,19 @@ describe('Equipment families and inventory availability', () => {
     assert.ok(res.body.exercises.every(ex => !ex.equipment_required.length))
     const bodyweight = await request(app).get('/api/v1/exercises?equipment_family=bodyweight')
     assert.deepEqual(res.body.exercises, bodyweight.body.exercises)
+    const summary = await request(app).get('/api/v1/exercises?summary=1&available=1')
+    assert.equal(summary.status, 200)
+    assert.deepEqual(summary.body.exercises.map(ex => ex.id), res.body.exercises.map(ex => ex.id))
+    for (const [index, exercise] of summary.body.exercises.entries()) {
+      const full = res.body.exercises[index]
+      assert.deepEqual(exercise.primary_muscles, full.primary_muscles)
+      assert.deepEqual(exercise.secondary_muscles, full.secondary_muscles)
+      assert.equal(exercise.is_excluded, full.is_excluded)
+      assert.equal(Object.hasOwn(exercise, 'instructions_fr'), false)
+      assert.equal(Object.hasOwn(exercise, 'image_paths'), false)
+      assert.ok(Array.isArray(full.instructions_fr))
+      assert.ok(Array.isArray(full.image_paths))
+    }
   })
   it('accounts for all requirements, inventory aliases and dumbbell quantities', async () => {
     const db = getDb()

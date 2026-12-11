@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workoutbuddy-v104'
+const CACHE_NAME = 'workoutbuddy-v105'
 
 // Assets to cache immediately during installation.
 // ⚠️ Every change to public/ requires a CACHE_NAME bump (vN → vN+1).
@@ -39,7 +39,6 @@ const PRECACHE_URLS = [
   '/js/components/common/Toast.js',
   '/js/components/common/AppUpdateBanner.js',
   '/js/components/exercises/ExerciseListView.js',
-  '/js/components/exercises/ExerciseCard.js',
   '/js/components/exercises/ExerciseDetailView.js',
   '/js/components/exercises/ExerciseMotion.js',
   '/js/components/exercises/ExerciseMuscles.js',
@@ -49,10 +48,8 @@ const PRECACHE_URLS = [
   '/js/components/equipment/inventoryCatalog.js',
   '/js/components/equipment/DumbbellInventory.js',
   '/js/components/equipment/DumbbellRows.js',
-  '/js/components/equipment/EquipmentItemRow.js',
   '/js/components/equipment/EquipmentForm.js',
   '/js/components/calendar/CalendarView.js',
-  '/js/components/programs/ExerciseSelector.js',
   '/js/components/programs/ProgramCard.js',
   '/js/components/programs/ProgramDetailView.js',
   '/js/components/programs/ProgramGenerator.js',
@@ -67,8 +64,6 @@ const PRECACHE_URLS = [
   '/js/components/session/SessionTimer.js',
   '/js/components/session/SessionWarmup.js',
   '/js/components/session/SetRow.js',
-  '/js/components/settings/EquipmentSettings.js',
-  '/js/components/settings/equipmentCatalog.js',
   '/js/components/settings/ExportImport.js',
   '/js/components/settings/ProfileSettings.js',
   '/js/components/settings/SettingsSection.js',
@@ -77,7 +72,6 @@ const PRECACHE_URLS = [
   '/js/components/stats/ExerciseProgressView.js',
   '/js/components/stats/PRList.js',
   '/js/components/stats/StatsDashboardView.js',
-  '/js/components/stats/StreakCard.js',
   '/js/components/stats/VolumeChart.js',
   '/js/views/DashboardView.js',
   '/vendor/vue.esm-browser.prod.js',

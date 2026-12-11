@@ -1,8 +1,7 @@
-import { reactive, onMounted, onUnmounted, inject, nextTick }
+import { reactive, ref, watch, onMounted, onUnmounted, inject }
   from '/vendor/vue.esm-browser.prod.js'
 import { stats as statsApi, exercises as exercisesApi } from '../../api.js'
 import { t, exerciseName } from '../../i18n.js'
-import { estimate1RM } from '../../utils/rm.js'
 import PageHeader     from '../layout/PageHeader.js'
 import LoadingSpinner from '../common/LoadingSpinner.js'
 import ErrorBanner    from '../common/ErrorBanner.js'
@@ -24,7 +23,9 @@ export default {
 
   setup(props) {
     const store = inject('store')
+    const canvas = ref(null)
     let chartInstance = null
+    let revision = 0
 
     const state = reactive({
       loading:    false,
@@ -36,60 +37,44 @@ export default {
     })
 
     async function load() {
+      const request = ++revision
       state.loading = true; state.error = null
       try {
         const [exercise, progress] = await Promise.all([
-          exercisesApi.get(props.id),
-          statsApi.exercise(props.id, { days: state.days }),
+          state.exercise ?? exercisesApi.get(props.id),
+          statsApi.exercise(props.id, { days: state.days, formula: state.formula }),
         ])
+        if (request !== revision) return
         state.exercise = exercise
         state.data     = progress.data
-        recalculate()
       } catch (err) {
-        state.error = err.message
+        if (request === revision) state.error = err.message
       } finally {
-        state.loading = false
-        await nextTick()
-        renderChart()
+        if (request === revision) state.loading = false
       }
     }
 
-    async function changePeriod(days) {
+    function changePeriod(days) {
+      if (days === state.days) return
       state.days = days
-      try {
-        const progress = await statsApi.exercise(props.id, { days })
-        state.data    = progress.data
-        recalculate()
-        await nextTick()
-        renderChart()
-      } catch (err) { state.error = err.message }
+      load()
     }
 
-    function recalculate() {
-      state.data = state.data.map(row => ({ ...row,
-        estimated_1rm_kg: Math.round(estimate1RM(row.weight_kg, row.reps, state.formula) * 100) / 100,
-      }))
-    }
-
-    async function changeFormula(formula) {
+    function changeFormula(formula) {
       state.formula = formula
-      recalculate()
-      await nextTick()
-      renderChart()
+      load()
     }
 
     function renderChart() {
+      chartInstance?.destroy()
+      chartInstance = null
+      if (!window.Chart || !canvas.value || !state.data.length) return
       const styles = getComputedStyle(document.documentElement)
       const mutedColor = styles.getPropertyValue('--color-text-muted').trim()
-      const textColor = styles.getPropertyValue('--color-text').trim()
       const gridColor = styles.getPropertyValue('--color-border').trim()
       const primaryColor = styles.getPropertyValue('--color-primary').trim()
-      if (!window.Chart) return
-      const canvas = document.getElementById('exercise-progress-chart')
-      if (!canvas || !state.data.length) return
-      if (chartInstance) { chartInstance.destroy(); chartInstance = null }
 
-      chartInstance = new window.Chart(canvas, {
+      chartInstance = new window.Chart(canvas.value, {
         type: 'line',
         data: {
           datasets: [{
@@ -132,12 +117,14 @@ export default {
       })
     }
 
+    watch([canvas, () => state.data], renderChart, { flush: 'post' })
     onMounted(load)
     onUnmounted(() => {
-      if (chartInstance) { chartInstance.destroy(); chartInstance = null }
+      ++revision
+      chartInstance?.destroy()
     })
 
-    return { state, load, changePeriod, changeFormula, PERIODS, FORMULAS, t, exerciseName }
+    return { state, canvas, load, changePeriod, changeFormula, PERIODS, FORMULAS, t, exerciseName }
   },
 
   template: `
@@ -147,8 +134,8 @@ export default {
         :show-back="true"
       />
       <div class="view__content" style="padding:0 1rem">
-        <LoadingSpinner v-if="state.loading" />
-        <ErrorBanner v-else-if="state.error" :message="state.error" :retry="load" />
+        <LoadingSpinner v-if="state.loading && !state.exercise" />
+        <ErrorBanner v-else-if="state.error && !state.exercise" :message="state.error" :retry="load" />
 
         <template v-else>
           <!-- Period selector -->
@@ -175,15 +162,17 @@ export default {
           </div>
 
           <!-- Chart -->
-          <EmptyState v-if="!state.data.length"
+          <LoadingSpinner v-if="state.loading" />
+          <ErrorBanner v-else-if="state.error" :message="state.error" :retry="load" />
+          <EmptyState v-else-if="!state.data.length"
             icon="📈" :message="t('stats.no_data')" />
 
           <div v-else class="progress-chart-container">
-            <canvas id="exercise-progress-chart" />
+            <canvas ref="canvas" id="exercise-progress-chart" />
           </div>
 
           <!-- Recent data table -->
-          <div v-if="state.data.length" class="progress-table">
+          <div v-if="!state.loading && !state.error && state.data.length" class="progress-table">
             <div class="detail-section__title" style="margin-bottom:0.5rem">
               {{ t('stats.rm_estimated') }} — {{ t('stats.recent_sessions') }}
             </div>

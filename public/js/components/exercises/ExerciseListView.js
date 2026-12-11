@@ -37,7 +37,7 @@ export default {
       const version = ++requestVersion
       state.loading = true; state.error = null
       try {
-        const params = {}
+        const params = { summary: '1' }
         if (state.filters.muscle)    params.muscle    = state.filters.muscle
         if (state.filters.equipment) params.equipment = state.filters.equipment
         if (state.filters.movement)  params.movement  = state.filters.movement
@@ -89,7 +89,7 @@ export default {
       state.exercises.filter(e => e.is_excluded).sort(byName)
     )
 
-    const excludedCount = computed(() => state.exercises.filter(e => e.is_excluded).length)
+    const excludedCount = computed(() => excludedExercises.value.length)
 
     const painFilteredCount = computed(() =>
       state.exercises.filter(e => !e.is_excluded && usesPainfulMuscle(e)).length
@@ -135,7 +135,7 @@ export default {
     onMounted(async () => {
       await load()
       await nextTick()
-      if (router.previousRoute?.name === 'ExerciseDetailView' || router.previousRoute?.name === 'ExerciseEditView') {
+      if (router.previousRoute?.name === 'ExerciseDetailView') {
         await new Promise(requestAnimationFrame)
         window.scrollTo(0,catalogMemory.scrollY)
       }

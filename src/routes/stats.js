@@ -1,6 +1,7 @@
 import express from 'express'
 import { calculateStreaks }  from '../services/streakCalculator.js'
-import { estimate1RM }       from '../services/rmCalculator.js'
+import { bestDailySets, FORMULAS } from '../services/rmCalculator.js'
+import { localIsoDate } from '../services/date.js'
 
 function getFormula(db) {
   const row = db.prepare("SELECT value FROM settings WHERE key = 'rm_formula'").get()
@@ -63,31 +64,31 @@ export function createStatsRouter(db) {
   // Query: weeks=12 (default 12), group_by='week'|'muscle' (default 'week')
   router.get('/volume', (req, res) => {
     try {
-      const weeks   = Math.min(parseInt(req.query.weeks) || 12, 52)
+      const weeks   = Math.max(1, Math.min(parseInt(req.query.weeks) || 12, 52))
       const groupBy = req.query.group_by === 'muscle' ? 'muscle' : 'week'
+      const today = localIsoDate()
+      const mondayOffset = `-${(weeks - 1) * 7} days`
 
       if (groupBy === 'week') {
         // Total volume per ISO week
         const rows = db.prepare(`
           SELECT
-            strftime('%Y', s.scheduled_date)                      AS year,
-            CAST(strftime('%W', s.scheduled_date) AS INTEGER) + 1 AS week_num,
+            strftime('%G-W%V', s.scheduled_date)                  AS period,
             COALESCE(SUM(sl.weight_kg * sl.reps), 0)              AS volume_kg,
-            COUNT(DISTINCT sl.id)                                  AS sets
+            COUNT(*)                                             AS sets
           FROM session s
           JOIN session_exercise se ON se.session_id = s.id
           JOIN set_log sl          ON sl.session_exercise_id = se.id
           WHERE s.status        = 'completed'
             AND sl.is_warmup    = 0
             AND sl.is_completed = 1
-            AND s.scheduled_date >= date('now', ? || ' days')
-          GROUP BY year, week_num
-          ORDER BY year ASC, week_num ASC
-        `).all(`-${weeks * 7}`)
+            AND s.scheduled_date BETWEEN date(?, '-6 days', 'weekday 1', ?) AND ?
+          GROUP BY period
+          ORDER BY period
+        `).all(today, mondayOffset, today)
 
-        // Format as "YYYY-Www"
         const data = rows.map(r => ({
-          period:    `${r.year}-W${String(r.week_num).padStart(2, '0')}`,
+          period:    r.period,
           volume_kg: Math.round(r.volume_kg * 100) / 100,
           sets:      r.sets,
         }))
@@ -99,10 +100,9 @@ export function createStatsRouter(db) {
       const rows = db.prepare(`
         SELECT
           e.primary_muscles,
-          strftime('%Y', s.scheduled_date)                      AS year,
-          CAST(strftime('%W', s.scheduled_date) AS INTEGER) + 1 AS week_num,
+          strftime('%G-W%V', s.scheduled_date)                  AS period,
           SUM(sl.weight_kg * sl.reps)                            AS volume_kg,
-          COUNT(DISTINCT sl.id)                                  AS sets
+          COUNT(*)                                             AS sets
         FROM session s
         JOIN session_exercise se ON se.session_id = s.id
         JOIN set_log sl          ON sl.session_exercise_id = se.id
@@ -110,10 +110,10 @@ export function createStatsRouter(db) {
         WHERE s.status        = 'completed'
           AND sl.is_warmup    = 0
           AND sl.is_completed = 1
-          AND s.scheduled_date >= date('now', ? || ' days')
-        GROUP BY e.id, year, week_num
-        ORDER BY year ASC, week_num ASC
-      `).all(`-${weeks * 7}`)
+          AND s.scheduled_date BETWEEN date(?, '-6 days', 'weekday 1', ?) AND ?
+        GROUP BY e.id, period
+        ORDER BY period
+      `).all(today, mondayOffset, today)
 
       // Split by primary muscle
       const data = []
@@ -121,7 +121,7 @@ export function createStatsRouter(db) {
         const muscles = JSON.parse(row.primary_muscles || '[]')
         const primary = muscles[0] || 'other'
         data.push({
-          period:    `${row.year}-W${String(row.week_num).padStart(2, '0')}`,
+          period:    row.period,
           muscle:    primary,
           volume_kg: Math.round((row.volume_kg || 0) * 100) / 100,
           sets:      row.sets,
@@ -135,19 +135,21 @@ export function createStatsRouter(db) {
   })
 
   // ── GET /stats/exercises/:id/progress ────────────────────────
-  // Query: days=180 (default 180)
+  // Query: days=180 (default 180), formula (defaults to the saved preference)
   router.get('/exercises/:id/progress', (req, res) => {
     try {
       const exercise = db.prepare('SELECT id FROM exercise WHERE id = ?').get(req.params.id)
       if (!exercise) return res.status(404).json({ error: 'EXERCISE_NOT_FOUND' })
 
       const days    = Math.min(parseInt(req.query.days) || 180, 365 * 2)
-      const formula = getFormula(db)
+      const formula = typeof req.query.formula === 'string' && Object.hasOwn(FORMULAS, req.query.formula)
+        ? req.query.formula
+        : getFormula(db)
 
       const rows = db.prepare(`
         SELECT
           date(s.scheduled_date) AS date,
-          sl.weight_kg, sl.reps, sl.id
+          sl.weight_kg, sl.reps
         FROM session s
         JOIN session_exercise se ON se.session_id = s.id
         JOIN set_log sl          ON sl.session_exercise_id = se.id
@@ -161,18 +163,7 @@ export function createStatsRouter(db) {
         ORDER BY date ASC, sl.id ASC
       `).all(req.params.id, `-${days}`)
 
-      // Choose an actual set instead of combining two independent MAX values.
-      const bestByDate = new Map()
-      for (const row of rows) {
-        const estimated = estimate1RM(row.weight_kg, row.reps, formula)
-        if (!bestByDate.has(row.date) || estimated > bestByDate.get(row.date).estimated_1rm_kg) {
-          bestByDate.set(row.date, { date: row.date, weight_kg: row.weight_kg,
-            reps: row.reps, estimated_1rm_kg: estimated })
-        }
-      }
-      const data = [...bestByDate.values()]
-
-      res.json({ exercise_id: req.params.id, formula, data })
+      res.json({ exercise_id: req.params.id, formula, data: bestDailySets(rows, formula) })
     } catch (err) {
       console.error('[GET /stats/exercises/:id/progress]', err.message)
       res.status(500).json({ error: 'INTERNAL_ERROR' })

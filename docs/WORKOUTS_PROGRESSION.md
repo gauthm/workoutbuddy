@@ -187,4 +187,7 @@ actual saved state before continuing.
 ## Statistics
 
 The home screen provides access to history. Statistics show volume, progression, records, and
-body-weight tracking.
+body-weight tracking. Volume uses ISO weeks starting on Monday. The selected range includes the
+current local week, and workouts appear under the ISO year and week of their training date.
+Exercise progression shows the logged set with the highest estimated 1RM each day under the
+formula selected on that screen.

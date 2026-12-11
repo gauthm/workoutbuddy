@@ -4,7 +4,7 @@
 
 <h1 align="center">WorkoutBuddy</h1>
 
-A single-user strength-training application with personalized programs, workout tracking and exercise progression. Programs support one to six training days per week. Algorithms create programs and calculate progression..
+A single-user strength-training application with personalized programs, workout tracking and exercise progression. Programs support one to six training days per week. Algorithms create programs and calculate progression.
 
 Data is stored in SQLite on the machine running the server.
 
@@ -31,6 +31,7 @@ Browser libraries are pinned to Vue 3.5.44 and Chart.js 4.6.1. Rerun
 `node scripts/download-vendors.js` after repository updates to refresh older local copies.
 Libraries and photos are installed once, then served locally.
 Catalog tabs and search stay visible while scrolling, with filters expanding over the list.
+The catalog list loads a compact summary. Opening an exercise loads its full instructions and photos.
 Exercise photos appear after full decoding, avoiding blurry progressive previews on slower connections.
 Exercise details and in-workout help list the primary and secondary muscles and highlight them on a front-and-back body diagram.
 On mobile, bottom navigation stays hidden while the keyboard is open. Dialog actions stay within the visible area.
@@ -39,6 +40,7 @@ The rest timer runs between sets and exercises until the final set of the workou
 Within each exercise, validate working sets in order.
 The optional session warm-up is a guided, equipment-free circuit based on the planned exercises.
 The set column and personal record notification show the same estimated 1RM.
+Statistics group volume by ISO calendar week and show the best daily set for the selected 1RM formula.
 When a working set falls below its target, the next set can show an optional adjustment.
 The rest-complete notice dismisses itself after five seconds.
 Choose sound and vibration independently under **Settings → Session**.

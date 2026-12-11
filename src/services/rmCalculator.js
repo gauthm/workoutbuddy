@@ -24,6 +24,17 @@ export function estimate1RM(weightKg, reps, formula = 'epley') {
   return Math.round(fn(weightKg, reps) * 100) / 100
 }
 
+export function bestDailySets(rows, formula) {
+  const bestByDate = new Map()
+  for (const { date, weight_kg, reps } of rows) {
+    const estimated = estimate1RM(weight_kg, reps, formula)
+    if (!bestByDate.has(date) || estimated > bestByDate.get(date).estimated_1rm_kg) {
+      bestByDate.set(date, { date, weight_kg, reps, estimated_1rm_kg: estimated })
+    }
+  }
+  return [...bestByDate.values()]
+}
+
 // Invert the selected formula, keeping the original weight convention (e.g. per dumbbell).
 export function weightForReps(estimated1rm, reps, formula = 'epley') {
   if (!Number.isFinite(estimated1rm) || estimated1rm <= 0 || !Number.isInteger(reps) || reps < 1 || reps > 15) return 0
